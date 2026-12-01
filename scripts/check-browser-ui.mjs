@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const config = JSON.parse(await fs.readFile('app.config.json', 'utf8'));
+const license = (await fs.readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n').trim();
+const entries = ['planner-refill-maker.html', 'dist/index.html', 'dist/index.self-extract.html'];
+const viewports = [{ width: 360, height: 780 }, { width: 1280, height: 900 }];
+const browser = await chromium.launch({ headless: true });
+await fs.mkdir('browser-qa', { recursive: true });
+
+async function checkVisible(page, selector) {
+  await page.locator(selector).waitFor({ state: 'visible' });
+}
+async function checkOverflow(page, label) {
+  const widths = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth, viewport: window.innerWidth
+  }));
+  assert.ok(widths.document <= widths.viewport + 1, label + ': horizontal overflow ' + JSON.stringify(widths));
+}
+async function checkSummary(page) {
+  const rows = await page.locator('.current-summary .summary-item').evaluateAll(items => items.map(item => {
+    const row = item.getBoundingClientRect();
+    const values = [...item.children].map(child => child.getBoundingClientRect());
+    return { row: row.width, fits: values.every(r => r.left >= row.left - 1 && r.right <= row.right + 1),
+      overflow: [...item.children].some(child => child.scrollWidth > child.clientWidth + 1) };
+  }));
+  assert.equal(rows.length, 5);
+  assert.ok(rows.every(row => row.row > 0 && row.fits && !row.overflow), JSON.stringify(rows));
+}
+async function openTab(page, mobile, button, panel) {
+  if (mobile) await page.locator(button).click();
+  await checkVisible(page, panel);
+}
+async function help(page) {
+  await page.locator('#helpButton').click();
+  await checkVisible(page, '#helpDialog');
+  // Native details elements keep their open state when a dialog is closed.
+  // Open only if needed, so this helper works on both visits after switching locale.
+  const aboutDetails = page.locator('.build-details');
+  const about = aboutDetails.locator(':scope > summary');
+  if (!(await aboutDetails.evaluate(el => el.open))) {
+    await about.scrollIntoViewIfNeeded();
+    await about.click();
+  }
+  const version = page.locator('#buildVersion');
+  await version.waitFor({ state: 'visible' });
+  assert.equal((await version.innerText()).trim(), config.version);
+  const licenseDetails = page.locator('.license-details');
+  const full = licenseDetails.locator(':scope > summary');
+  if (!(await licenseDetails.evaluate(el => el.open))) {
+    await full.scrollIntoViewIfNeeded();
+    await full.click();
+  }
+  const notice = page.locator('#appLicenseText');
+  await notice.waitFor({ state: 'visible' });
+  assert.equal((await notice.textContent()).replace(/\r\n/g, '\n').trim(), license);
+  const geometry = await page.locator('#helpDialog .dialog-body').evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+    const bounds = el.getBoundingClientRect();
+    const last = el.querySelector('#appLicenseText').getBoundingClientRect();
+    return { end: last.bottom <= bounds.bottom + 2, width: el.scrollWidth <= el.clientWidth + 1,
+      dialogFits: el.closest('dialog').getBoundingClientRect().bottom <= window.innerHeight + 1 };
+  });
+  assert.ok(geometry.end && geometry.width && geometry.dialogFits, JSON.stringify(geometry));
+  // Check native disclosure state without resetting the app between visits.
+  assert.equal(await aboutDetails.evaluate(el => el.open), true);
+  assert.equal(await licenseDetails.evaluate(el => el.open), true);
+  await page.keyboard.press('Escape');
+  await page.locator('#helpDialog').waitFor({ state: 'hidden' });
+}
+try {
+  for (const entry of entries) {
+    for (const viewport of viewports) {
+      const mobile = viewport.width <= 600;
+      const label = path.basename(entry) + '-' + viewport.width;
+      const context = await browser.newContext({ viewport, locale: 'ja-JP', acceptDownloads: true });
+      const errors = [], requests = [];
+      context.on('request', req => { if (/^https?:/i.test(req.url())) requests.push(req.url()); });
+      await context.route(/^https?:\/\//i, route => route.abort());
+      await context.setOffline(true);
+      const page = await context.newPage();
+      page.setDefaultTimeout(15000);
+      page.on('pageerror', error => errors.push(String(error)));
+      page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+      try {
+        await page.goto(pathToFileURL(path.resolve(entry)).href, { waitUntil: 'load' });
+        await checkVisible(page, '#languageButton');
+        await checkVisible(page, '#settingsPage');
+        await page.waitForFunction(() => document.querySelector('#mobileSettings span').textContent.trim().length > 0);
+        assert.equal(await page.locator('h1').count(), 1);
+        assert.equal(await page.locator('#versionBadge').count(), 0);
+        assert.equal(await page.locator('footer').isVisible(), !mobile);
+        assert.equal(await page.locator('.local-badge').isVisible(), !mobile);
+        if (mobile) {
+          assert.equal(await page.locator('#outputPage').isVisible(), false);
+          assert.equal(await page.locator('#previewPage').isVisible(), false);
+        }
+        await checkOverflow(page, label + ' Japanese settings');
+        await checkSummary(page);
+        await help(page);
+
+        // Switch language using the real UI, then verify the same workflow.
+        await page.locator('#languageButton').click();
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+        await checkSummary(page);
+        await checkOverflow(page, label + ' English settings');
+        await help(page);
+
+        // A short actual PDF generation keeps the test fast.
+        await page.locator('label[for="typeNotes"]').click();
+        const dateSection = page.locator('#dateContentSection');
+        if ((await dateSection.getAttribute('open')) === null) await dateSection.locator('summary').first().click();
+        await page.locator('#notesCount').fill('1');
+        await page.locator('#notesCount').press('Tab');
+        assert.match(await page.locator('#pageCountText').innerText(), /\b1\b/);
+        await checkSummary(page);
+        await page.locator('.current-summary').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: 'browser-qa/' + label + '-settings.png' });
+
+        await openTab(page, mobile, '#mobilePreview', '#previewPage');
+        await page.locator('#enlargePreviewButton').click();
+        await checkVisible(page, '#enlargedPreviewDialog');
+        await page.locator('#closeEnlargedPreview').click();
+        await page.locator('#enlargedPreviewDialog').waitFor({ state: 'hidden' });
+
+        await openTab(page, mobile, '#mobileOutput', '#outputPage');
+        await page.locator('label[for="printLetter"]').click();
+        await page.locator('label[for="duplexShort"]').click();
+        await checkVisible(page, '#duplexNote');
+        await checkVisible(page, '#printMarginWarning');
+        assert.match(await page.locator('#duplexNote').innerText(), /same flip edge/);
+        const note = await page.locator('#duplexNote').evaluate(el => ({
+          background: getComputedStyle(el).backgroundColor,
+          gap: el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom
+        }));
+        assert.equal(note.background, 'rgba(0, 0, 0, 0)');
+        assert.ok(note.gap >= 7, JSON.stringify(note));
+        await checkOverflow(page, label + ' duplex output');
+        await page.locator('#printMarginPreset').selectOption('3');
+        assert.equal(await page.locator('#printMarginWarning').isVisible(), false);
+        await page.locator('#printMarginPreset').selectOption('0');
+        await page.locator('#duplexNote').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: 'browser-qa/' + label + '-output.png' });
+        await page.locator('label[for="duplexOff"]').click();
+        assert.equal(await page.locator('#duplexNote').isVisible(), false);
+        await page.locator('label[for="printExact"]').click();
+        assert.equal(await page.locator('#printMarginWarning').isVisible(), false);
+        await page.locator('#pdfFilename').fill('browser-qa.pdf');
+        await page.locator('#generatePdfButton').click();
+        await page.locator('#pdfResult').waitFor({ state: 'visible', timeout: 60000 });
+        const downloadPromise = page.waitForEvent('download');
+        await page.locator('#savePdfButton').click();
+        const download = await downloadPromise;
+        assert.equal(download.suggestedFilename(), 'browser-qa.pdf');
+        const pdf = await fs.readFile(await download.path());
+        assert.match(pdf.subarray(0, 8).toString('ascii'), /^%PDF-/);
+        assert.ok(pdf.length > 100);
+        assert.equal(await page.locator('#pdfError').isVisible(), false);
+        // A settings change invalidates the previous PDF.
+        await page.locator('label[for="printLetter"]').click();
+        assert.equal(await page.locator('#savePdfButton').isEnabled(), false);
+        assert.deepEqual(requests, [], 'Unexpected network requests');
+        assert.deepEqual(errors, [], 'Browser errors');
+        console.log('PASS ' + label + ' (JA/EN, help, preview, print settings, PDF, offline)');
+      } catch (error) {
+        await page.screenshot({ path: 'browser-qa/' + label + '-failure.png' }).catch(() => {});
+        throw error;
+      } finally {
+        await context.close();
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}

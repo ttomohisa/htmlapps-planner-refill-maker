@@ -8,7 +8,20 @@ const readmeJa = fs.readFileSync(new URL('../README.ja.md', import.meta.url), 'u
 
 assert.match(config.version, /^1\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/, 'stable release must report a canonical v1.x.y version');
 assert.doesNotMatch(source, /<span class="step-badge">v[^<]+<\/span>/, 'settings-card version badge must be removed');
-assert.ok(source.includes(`id="versionBadge">v${config.version}</span>`), 'header version fallback must match canonical metadata');
+assert.doesNotMatch(source, /versionBadge|version-badge/, 'header version badge must be removed');
+assert.ok(source.includes(`id="footerVersion">v${config.version}</span>`), 'footer version fallback must match canonical metadata');
+assert.match(source, /<footer>[\s\S]*?MIT License[\s\S]*?href="https:\/\/github\.com\/ttomohisa\/htmlapps-planner-refill-maker"[\s\S]*?<\/footer>/);
+assert.doesNotMatch(source, /\.build-details\s*,\s*footer\s*\{\s*display:none/);
+assert.match(source, /@media \(max-width:600px\) \{[\s\S]*?footer \{ display:none; \}/);
+assert.match(source, /<details class="build-details">[\s\S]*?id="buildVersion"[\s\S]*?MIT License[\s\S]*?<\/details>/);
+const about = source.match(/<details class="build-details">([\s\S]*?)<\/details>/)[1];
+assert.match(about, /<span data-i18n="buildInfo">アプリ情報<\/span>/);
+assert.match(about, /<dl class="about-list">/);
+assert.match(about, /<dd id="builtAt">/);
+assert.doesNotMatch(source, /dependencyCount|内包依存数|Embedded dependencies/);
+assert.match(source, /buildInfo:'About this app'/);
+assert.match(source, /\.build-details\[open\] \.about-chevron/);
+assert.match(source, /BUILD_MANIFEST\.generatedAtUtc/);
 assert.match(source, /outputFilename=\$\('#pdfFilename'\)/, 'template filename control should use the required outputFilename behavior marker');
 assert.doesNotMatch(source, /\bpdfFilename=\$\('#pdfFilename'\)/, 'legacy pdfFilename binding should not remain');
 assert.match(readme, /## 🚀 Live demo/, 'English README should follow the reference README structure');

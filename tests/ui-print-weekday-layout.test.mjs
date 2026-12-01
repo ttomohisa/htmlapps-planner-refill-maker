@@ -61,3 +61,38 @@ test('day quick actions are grouped separately from day checkboxes and keep thei
   assert.equal(h.get('dailyAllDays').attributes['aria-pressed'],'true');
   assert.equal(h.errors.length,0);
 });
+
+
+test('print notes are plain text, and the live settings summary uses five label/value rows', () => {
+  const note = source.match(/\.duplex-note \{([^}]+)\}/)[1];
+  assert.doesNotMatch(note, /background|border-radius/);
+  assert.match(note, /margin:8px 0 0/);
+  assert.match(note, /padding:0/);
+  assert.match(source, /\.print-shift-warning \{[^}]*color:var\(--danger\)/);
+  const summary = source.match(/<dl class="current-summary" aria-live="polite">([\s\S]*?)<\/dl>/)[1];
+  assert.equal((summary.match(/class="summary-item"/g) || []).length, 5);
+  assert.equal((summary.match(/<dt\b/g) || []).length, 5);
+  assert.equal((summary.match(/<dd\b/g) || []).length, 5);
+  for (const id of ['selectedSizeName','effectiveSizeText','ringMarginSummaryText','selectedLayoutText','pageCountText','printOutputSummaryText']) {
+    assert.ok(summary.includes(`id="${id}"`), id);
+  }
+  assert.match(source, /\.summary-item\+\.summary-item \{ border-top:1px solid var\(--line\); \}/);
+  assert.doesNotMatch(source, /\.summary-item\s*\{[^}]*background/);
+});
+
+for (const language of ['ja','en']) {
+  test(`${language}: duplex and zero-margin guidance follow active print settings`, async () => {
+    const h=loadPlanner(undefined,{language});
+    await h.radio('printMode','letter');
+    await h.radio('duplexMode','short');
+    assert.equal(h.get('duplexNote').hidden,false);
+    assert.match(h.get('duplexNote').textContent, language==='ja' ? /プリンター側でも同じとじ方向/ : /same flip edge/);
+    assert.equal(h.get('printMarginWarning').hidden,false);
+    await h.radio('duplexMode','off');
+    assert.equal(h.get('duplexNote').hidden,true);
+    assert.equal(h.get('duplexNote').textContent,'');
+    await h.radio('printMode','exact');
+    assert.equal(h.get('printMarginWarning').hidden,true);
+    assert.equal(h.errors.length,0);
+  });
+}
