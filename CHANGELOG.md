@@ -7,7 +7,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 - Remove the header version badge on desktop and phones.
 - Simplify the desktop footer to the version, MIT License and GitHub repository link; keep the footer hidden on phones.
-- Keep collapsible build information, including version and license, accessible on phones.
+- Redesign the collapsible About this app section as a compact list of version, license and build date (UTC), accessible on desktop and phones. Remove the user-facing embedded dependency count while preserving build metadata.
 
 ## [1.4.0] - 2026-11-15
 

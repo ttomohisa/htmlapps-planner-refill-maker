@@ -83,7 +83,7 @@ The default paper-edge margin is **0 mm**, preserving the existing maximum-fit l
 
 Help and confirmation dialogs pause background scrolling while open. Scroll inside the dialog to reach all content, including on short screens.
 
-**Build information** at the bottom of **How to use & notes** shows the version and license on desktop and phones. The desktop footer also shows the version, MIT license and GitHub link; it is hidden on phones.
+**About this app** at the bottom of **How to use & notes** shows the version, license and build date (UTC) on desktop and phones. The desktop footer also shows the version, MIT license and GitHub link; it is hidden on phones.
 
 ### Reuse a setup
 

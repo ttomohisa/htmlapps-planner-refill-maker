@@ -313,7 +313,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Hour controls appear for Weekly Vertical and Daily.
 - Adjacent-month toggle appears only for Monthly.
 - Help dialog scrolls fully on narrow/short viewports.
-- Build information (including version and MIT license) is a collapsible section at the bottom of Help on desktop and smartphones. The header has no version badge. The desktop footer shows the version, MIT license and GitHub repository link; the footer is hidden at the smartphone breakpoint (600 px and below).
+- About this app is a collapsible section at the bottom of Help on desktop and smartphones, showing the version, MIT license and generation date (UTC) in a simple list. Dependency counts remain internal metadata rather than user-facing information. The header has no version badge. The desktop footer shows the version, MIT license and GitHub repository link; the footer is hidden at the smartphone breakpoint (600 px and below).
 - Header typography, icon size, version styling, and language/Help actions follow Browser Kitty's Pass-the-Phone Vote header, while retaining the planner workspace width. The subtitle describes planner-sized printable refills; the separate local-processing shield badge remains visible. The hero heading is 26 px maximum on desktop and 20 px on phones.
 - Japanese and English strings fit at 360 px width.
 - Invalid date/time ranges produce inline guidance. Empty numeric drafts remain invalid on blur; finite numeric values retain the existing range normalization.
