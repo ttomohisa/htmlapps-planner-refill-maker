@@ -37,13 +37,23 @@ async function openTab(page, mobile, button, panel) {
 async function help(page) {
   await page.locator('#helpButton').click();
   await checkVisible(page, '#helpDialog');
-  const about = page.locator('.build-details > summary');
-  await about.scrollIntoViewIfNeeded();
-  await about.click();
-  assert.equal((await page.locator('#buildVersion').innerText()).trim(), config.version);
-  const full = page.locator('.license-details > summary');
-  await full.scrollIntoViewIfNeeded();
-  await full.click();
+  // Native details elements keep their open state when a dialog is closed.
+  // Open only if needed, so this helper works on both visits after switching locale.
+  const aboutDetails = page.locator('.build-details');
+  const about = aboutDetails.locator(':scope > summary');
+  if (!(await aboutDetails.evaluate(el => el.open))) {
+    await about.scrollIntoViewIfNeeded();
+    await about.click();
+  }
+  const version = page.locator('#buildVersion');
+  await version.waitFor({ state: 'visible' });
+  assert.equal((await version.innerText()).trim(), config.version);
+  const licenseDetails = page.locator('.license-details');
+  const full = licenseDetails.locator(':scope > summary');
+  if (!(await licenseDetails.evaluate(el => el.open))) {
+    await full.scrollIntoViewIfNeeded();
+    await full.click();
+  }
   const notice = page.locator('#appLicenseText');
   await notice.waitFor({ state: 'visible' });
   assert.equal((await notice.textContent()).replace(/\r\n/g, '\n').trim(), license);
@@ -55,6 +65,9 @@ async function help(page) {
       dialogFits: el.closest('dialog').getBoundingClientRect().bottom <= window.innerHeight + 1 };
   });
   assert.ok(geometry.end && geometry.width && geometry.dialogFits, JSON.stringify(geometry));
+  // Check native disclosure state without resetting the app between visits.
+  assert.equal(await aboutDetails.evaluate(el => el.open), true);
+  assert.equal(await licenseDetails.evaluate(el => el.open), true);
   await page.keyboard.press('Escape');
   await page.locator('#helpDialog').waitFor({ state: 'hidden' });
 }
