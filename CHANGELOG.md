@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 - Remove the header version badge on desktop and phones.
 - Remove the promotional hero heading, retain the app name as the primary heading, and use a concise Japanese/English description with tighter spacing.
+- Replace gray settings-summary cards with a compact label/value list, combining size and dimensions. Replace gray duplex and printer-margin note boxes with separated plain-text guidance, keeping clipping warnings distinct.
 - Simplify the desktop footer to the version, MIT License and GitHub repository link; keep the footer hidden on phones.
 - Redesign the collapsible About this app section as a compact list of version, license and build date (UTC), accessible on desktop and phones. Remove the user-facing embedded dependency count while preserving build metadata.
 
