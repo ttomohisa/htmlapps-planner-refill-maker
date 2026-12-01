@@ -17,8 +17,8 @@ for (const initial of ['ja', 'en']) {
       assert.equal(h.get('languageButton').textContent, language === 'ja' ? 'EN' : 'JA');
       assert.equal(h.get('languageButton').attributes['aria-label'], target);
       assert.equal(h.get('languageButton').title, target);
-      assert.equal(h.get('versionBadge').textContent, `v${config.version}`);
-      assert.match(h.get('versionBadge').textContent, /^v\d+\.\d+\.\d+$/);
+      assert.equal(h.get('footerVersion').textContent, `v${config.version}`);
+      assert.match(h.get('footerVersion').textContent, /^v\d+\.\d+\.\d+$/);
       assert.equal(h.get('buildVersion').textContent, config.version);
       for (const [id, label] of [['helpButton', language === 'ja' ? '使い方と注意事項' : 'How to use & notes'], ['closeHelpButton', language === 'ja' ? '閉じる' : 'Close']]) {
         assert.equal(h.get(id).attributes['aria-label'], label);

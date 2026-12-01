@@ -4,7 +4,7 @@
 
 - **English name:** Planner Refill Maker
 - **Japanese name:** システム手帳リフィルメーカー
-- **Current version:** 1.4.0
+- **Current version:** 1.4.1
 - **Purpose:** Create dated, undated, and note-paper planner refills in exact physical sizes and export them as exact-size or A4 / US Letter print PDFs.
 - **Primary users:** People who use ring-system planners such as A5, Bible, Mini 6, Micro5, HB×WA5, and Davinci Pocket.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
@@ -313,7 +313,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Hour controls appear for Weekly Vertical and Daily.
 - Adjacent-month toggle appears only for Monthly.
 - Help dialog scrolls fully on narrow/short viewports.
-- Build information is a collapsible section at the bottom of Help on desktop; it and the page footer are hidden at the smartphone breakpoint (600 px and below).
+- Build information (including version and MIT license) is a collapsible section at the bottom of Help on desktop and smartphones. The header has no version badge. The desktop footer shows the version, MIT license and GitHub repository link; the footer is hidden at the smartphone breakpoint (600 px and below).
 - Header typography, icon size, version styling, and language/Help actions follow Browser Kitty's Pass-the-Phone Vote header, while retaining the planner workspace width. The subtitle describes planner-sized printable refills; the separate local-processing shield badge remains visible. The hero heading is 26 px maximum on desktop and 20 px on phones.
 - Japanese and English strings fit at 360 px width.
 - Invalid date/time ranges produce inline guidance. Empty numeric drafts remain invalid on blur; finite numeric values retain the existing range normalization.
@@ -395,7 +395,7 @@ Current stable desktop and mobile Chromium, Firefox, and Safari where the templa
 
 - v1.0.0 promotes the validated v0.9.0 release candidate to the first stable release without adding new feature scope.
 - Broad regression covers Monthly / Yearly / Weekly / Daily / Notes, Japanese / English, phone / desktop layout, exact-size PDF, A4 / US Letter imposition, duplex, ring margins, holidays, appearance settings, and standalone/self-extract output.
-- Final release work removes the duplicate settings-card version badge, keeps the header version badge, refreshes README/screenshots, and completes the release regression checklist.
+- Final release work removes the duplicate settings-card version badge, keeps version information in Help and the desktop footer rather than the header, refreshes README/screenshots, and completes the release regression checklist.
 
 
 ## Settings files and safe restore

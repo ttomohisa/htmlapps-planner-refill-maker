@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.1] - 2026-12-01
+
+### Changed
+- Remove the header version badge on desktop and phones.
+- Simplify the desktop footer to the version, MIT License and GitHub repository link; keep the footer hidden on phones.
+- Keep collapsible build information, including version and license, accessible on phones.
+
 ## [1.4.0] - 2026-11-15
 
 ### Added
