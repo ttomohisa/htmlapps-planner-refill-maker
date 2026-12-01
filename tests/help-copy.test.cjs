@@ -15,6 +15,7 @@ const rejected = [
 
 test('help contains user guidance rather than implementation or layout audit prose', () => {
   const root = path.join(__dirname, '..');
+  const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n').trim();
   const files = ['src/index.template.html', 'dist/index.html', 'dist/index.self-extract.html',
     ...fs.readdirSync(root).filter(name => name.endsWith('.html'))];
   for (const file of files) {
@@ -29,6 +30,8 @@ test('help contains user guidance rather than implementation or layout audit pro
     assert.ok(html.includes('<p data-i18n="lead">手帳のサイズに合わせて、予定表やメモ用紙をPDFで作れます。</p>'), file);
     assert.ok(html.includes("lead:'手帳のサイズに合わせて、予定表やメモ用紙をPDFで作れます。'"), file);
     assert.ok(html.includes("lead:'Create calendar and note pages as PDFs sized to fit your planner.'"), file);
+    const embeddedLicense = html.match(/<pre class="license-text" id="appLicenseText">([\s\S]*?)<\/pre>/)?.[1];
+    assert.equal(embeddedLicense?.replace(/\r\n/g, '\n').trim(), license, file + ': full MIT license must accompany every standalone copy');
     for (const copy of rejected) assert.ok(!html.includes(copy), `${file}: remove internal-facing help copy: ${copy}`);
   }
 });
