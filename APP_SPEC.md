@@ -4,12 +4,12 @@
 
 - **English name:** Planner Refill Maker
 - **Japanese name:** システム手帳リフィルメーカー
-- **Current version:** 1.4.1
+- **Current version:** 1.4.2
 - **Purpose:** Create dated, undated, and note-paper planner refills in exact physical sizes and export them as exact-size or A4 / US Letter print PDFs.
 - **Primary users:** People who use ring-system planners such as A5, Bible, Mini 6, Micro5, HB×WA5, and Davinci Pocket.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 
-## 2. v1.4.0 product scope
+## 2. v1.4.2 product scope
 
 The product is a focused refill generator. Users select a planner size, choose a dated, undated, or note layout, preview it, and export a correctly sized printable PDF without manually calculating ring margins, imposition, duplex order, or crop marks.
 
@@ -22,12 +22,12 @@ Current scope:
 - Year, monthly, weekly, daily, ruled, grid, dot, and four purpose-specific blank forms.
 - Month-level monthly/yearly ranges, day-level weekly/daily ranges, daily weekday filters, and Monday/Sunday week starts.
 - Undated monthly/weekly/daily refills, with 1–100 units per request.
-- Japanese holidays where verified static data is bundled.
+- Japanese holidays from the published 2026–2027 lists and the 14 dates determined by statute for 2028.
 - Ring-side margin and left/right page mirroring.
 - Actual-size PDF export.
 - A4 and US Letter print imposition.
 - Crop guides, duplex layout, and a print-size test page.
-- Paper-edge margins, correctly facing duplex spreads, and trial output of the current page/spread.
+- Paper-edge margins, correctly facing duplex spreads, and trial output of the selected refill, sheet or bound spread.
 - Thumbnail layout choices, mobile page tabs, refill/sheet/bound previews, and accessible enlarged preview.
 - Japanese and English UI.
 - Fully local, single-HTML distribution with no runtime network requests.
@@ -73,6 +73,14 @@ Current scope:
 - Daily weekday controls separate quick select actions from the seven individual weekday checkboxes. Quick actions reflect whether exactly all seven or exactly Monday–Friday are selected via aria-pressed; a custom subset leaves both unpressed. The current day count is exposed in Japanese and English.
 - Maintain defaults of 0 mm. Serialize all four values as settings format v4. Files of versions 1–3 migrate with zero corrections, and unreadable settings are not overwritten.
 
+### v1.4.2 preview, mobile output and holiday coverage
+
+- Refill trials keep the selected unit and any visible side filter. Print sheet trials reproduce one physical sheet with its original slots, blank faces, back rotation and print offsets. Bound trials use the visible content pages, adding the blank faces needed for the selected binding. Hidden side filters have no effect on these two views.
+- Freeze the trial before generation. Show its target before export and retain the original label and filename suffix after navigation. Use one-based `-trial-sheet-N` and `-trial-bound-N` suffixes alongside the existing refill naming scheme. A new selection can be printed without changing the date range or discarding a completed trial on navigation.
+- On screens up to 600 px wide, keep independent scroll positions for Settings, Preview and PDF output during the session. Restore focus without scrolling away from that position. Keep completion messages clear of the dock and show Save in place of the matching create action. Restore the action when the result is stale or a different trial is selected.
+- The [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists 2026 and 2027 in full. For 2028, include only the ten fixed dates and four Mondays determined by the holiday law and the National Foundation Day ordinance. Omit both equinox holidays pending the February 2027 publication. Recheck the complete list, including any substitute or intervening holidays, at that time.
+- With Japanese holidays enabled, display missing or partial coverage in Settings, Preview and PDF output, even when the date controls are collapsed. Include actual week boundaries, filtered daily dates, adjacent cells and mini calendars. Identify years that occur only in adjacent months. Suppress warnings for complete coverage, undated layouts, notes and purpose pages.
+
 ## 3. v1.0.0 release goal
 
 **Holidays / Style / UX**
@@ -90,13 +98,13 @@ Appearance choices must affect both the interactive preview and PDF renderer: Mi
 3. Select portrait or landscape.
 4. Choose Monthly, Yearly, Weekly, Daily, or Notes and its layout.
 5. For dated refills, set the month or day range and any weekday/week/hour options. For undated Monthly/Weekly/Daily, set 1–100 units. For Notes, set page count and pattern spacing.
-6. Enable verified Japanese holidays when needed and adjust optional appearance settings.
+6. Enable Japanese holidays when needed, review coverage and adjust optional appearance settings.
 7. Configure ring-side margin, first-page side, and optional punch guides.
 8. Choose PDF output: Exact refill size, A4, or US Letter.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip. For A4 / Letter, set paper-edge margin and inspect actual front/back content, automatically selected paper orientation, rows/columns, sheets required, and optional crop guides.
 10. In duplex mode, prepend a blank front when the first content page is a left page, then append a blank back if needed. Explain blank faces separately from content-page counts.
 11. If the refill cannot fit at full size, show an error and do not enable print-sheet PDF creation.
-12. Inspect the refill, print-sheet, or duplex bound view; use direct navigation or enlarged preview. Create the full PDF or a distinctly named current-page/spread trial. Generation can be cancelled.
+12. Inspect the refill, print-sheet, or duplex bound view with direct navigation or enlarged preview. Create the full PDF or a distinctly named trial of the active selection. Generation can be cancelled.
 13. Optionally save a print-size test PDF containing a 100 mm reference line, a 50 × 50 mm box, a full-size refill outline when it fits, and paired alignment references for duplex.
 14. If any refill or print setting changes after generation, invalidate the old PDF and require regeneration. Empty or invalid active inputs also invalidate output, even while the preview retains the last valid settings. Recheck the actual inputs before create/save and before committing an asynchronous result. Any intervening active setting/draft edit invalidates an in-flight generation, including A → B → A changes.
 15. Change language between Japanese and English without reloading.

@@ -144,7 +144,9 @@
     .switch input:checked+.switch-track { background:var(--accent); }
     .switch input:checked+.switch-track::after { transform:translateX(18px); }
     .switch input:focus-visible+.switch-track { outline:3px solid color-mix(in srgb,var(--focus) 55%,transparent);outline-offset:2px; }
-    .holiday-note { margin-top:7px;padding:8px 9px;border-radius:9px;background:var(--surface-muted);color:var(--muted);font-size:9px;line-height:1.45; }
+    .holiday-note { margin-top:7px;padding:8px 9px;border-radius:9px;background:var(--surface-muted);color:var(--muted);font-size:11px;line-height:1.5; }
+    .holiday-warning { margin:0;padding:8px 10px;border-inline-start:3px solid #b47a18;background:#fff7e6;color:#704a0c;font-size:12px;line-height:1.5;overflow-wrap:anywhere; }
+    #previewHolidayWarning { flex-basis:100%;grid-column:1 / -1;grid-row:2; }
     .holiday-note[hidden] { display:none!important; }
     .holiday-name-row[hidden] { display:none!important; }
     .holiday-colors { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px; }
@@ -793,7 +795,23 @@
     .app-mobile-bottom-bar { display:none; }
     @media (max-width:900px) and (min-width:601px) { .workspace>.preview-panel { grid-column:1;grid-row:1; } .output-panel { grid-column:1; } }
     @media (max-width:600px) {
+      html { scroll-padding-block:calc(var(--header-height) + 10px) calc(78px + env(safe-area-inset-bottom)); }
       body.has-mobile-bottom-bar { padding-bottom:calc(74px + env(safe-area-inset-bottom)); }
+      /* Keep notices in the header, clear of both the download action and the dock. */
+      body:has(.app-toast.show) .brand-copy { opacity:0; }
+      .app-toast { top:calc(8px + env(safe-area-inset-top));bottom:auto;left:56px;right:110px;z-index:90;max-width:none;min-height:44px;padding:4px 10px;background:var(--accent-soft);color:var(--accent);box-shadow:none; }
+      .app-toast:has(.app-toast-action[hidden]) { pointer-events:none; }
+      #generatePdfButton:has(+ #pdfResult:not([hidden])),
+      #trialPdfButton:has(+ #pdfResult:not([hidden])[data-same-target="true"]) { display:none; }
+      .pdf-result { background:none;border:0;padding:0;gap:8px; }
+      .pdf-result-title { min-height:54px; }
+      .pdf-result-title span { font-size:11px;overflow-wrap:anywhere; }
+      .pdf-result[data-same-target="true"] #savePdfButton { grid-row:1;background:var(--accent);border-color:var(--accent);color:#fff; }
+      .pdf-result[data-same-target="true"] #savePdfButton:hover { background:var(--accent-hover); }
+      /* Put the old target beside its own save action when a new trial is selected. */
+      .pdf-result[data-same-target="false"] { grid-template-columns:minmax(0,1fr) auto;align-items:center; }
+      .pdf-result[data-same-target="false"] .pdf-result-title { min-height:0; }
+      .pdf-result[data-same-target="false"] :is(svg,strong) { display:none; }
       body.has-mobile-page-tabs .app-mobile-page { display:none; }
       body.has-mobile-page-tabs .app-mobile-page.is-mobile-active { display:block; }
       .workspace>.preview-panel,.output-panel { grid-column:1;grid-row:auto; }
@@ -1004,7 +1022,7 @@
 
         <div class="setting-group" id="holidaySettingGroup">
           <div class="switch-row" id="holidayRow">
-            <div class="switch-copy"><strong data-i18n="holidayTitle">日本の祝日</strong><span data-i18n="holidayHelp">収録済みの公式データだけを表示</span></div>
+            <div class="switch-copy"><strong data-i18n="holidayTitle">日本の祝日</strong><span data-i18n="holidayHelp">収録した祝日を紙面に表示</span></div>
             <label class="switch"><input id="showHolidays" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span><span class="sr-only" data-i18n="holidayTitle">日本の祝日</span></label>
           </div>
           <div class="switch-row holiday-name-row" id="holidayNameRow">
@@ -1252,13 +1270,14 @@
             <div class="print-fit-error" id="printFitError" hidden role="alert"></div>
             <div class="output-validation" id="outputValidationNotice" hidden role="status"><p data-i18n="outputInvalid">空欄や無効な入力を確認してください。</p><button class="secondary-action" id="reviewSettingsButton" type="button" data-i18n="reviewSettings">入力を確認</button></div>
             <div class="text-field"><label class="field-label" for="pdfFilename" data-i18n="filenameLabel">ファイル名</label><input id="pdfFilename" type="text" value="planner-refill.pdf" maxlength="120" autocomplete="off" spellcheck="false"></div>
+            <p class="holiday-warning" id="outputHolidayWarning" role="status" hidden></p>
             <button class="primary-action" id="generatePdfButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg><span data-i18n="generatePdf">PDFを作成</span></button>
             <p class="trial-scope" id="trialScopeLabel"></p>
-            <button class="secondary-action" id="trialPdfButton" type="button" data-i18n="trialPdf">現在のページ／見開きを試し刷り</button>
+            <button class="secondary-action" id="trialPdfButton" type="button" data-i18n="trialPdf" aria-describedby="trialScopeLabel">現在のページ／見開きを試し刷り</button>
             <div class="pdf-progress" id="pdfProgress" hidden aria-live="polite"><div class="pdf-progress-row"><span id="pdfProgressText">0 / 0</span><span data-i18n="generatingPdf">PDFを作成中</span></div><progress id="pdfProgressBar" max="1" value="0"></progress><button class="secondary-action" id="cancelPdfButton" type="button" data-i18n="cancelGeneration">作成をキャンセル</button></div>
             <div class="pdf-result" id="pdfResult" hidden aria-live="polite">
               <div class="pdf-result-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><div><strong id="pdfResultTitle" data-i18n="pdfReady">PDFを作成しました</strong><span id="pdfResultMeta">—</span></div></div>
-              <button class="secondary-action" id="savePdfButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg><span data-i18n="savePdf">PDFを保存</span></button>
+              <button class="secondary-action" id="savePdfButton" type="button" aria-describedby="pdfResultMeta" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg><span id="savePdfLabel" data-i18n="savePdf">PDFを保存</span></button>
             </div>
             <div class="pdf-error" id="pdfError" hidden role="alert"></div>
             <button class="secondary-action test-action" id="saveSizeTestButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 15h4M4 11h2M4 7h4"/><path d="M8 19h12"/><path d="M12 19v-4M16 19v-2M20 19v-4"/></svg><span data-i18n="saveSizeTest">サイズ確認PDFを保存</span></button>
@@ -1282,6 +1301,7 @@
           <label class="preview-control" id="spreadSideControl" hidden><span data-i18n="spreadInspection">見開きの表示</span><select id="spreadSide"><option value="both" data-i18n="bothPages">左右両方</option><option value="left" data-i18n="leftPageLong">左ページ</option><option value="right" data-i18n="rightPageLong">右ページ</option></select></label>
           <button class="secondary-action" id="enlargePreviewButton" type="button" data-i18n="enlargePreview">拡大</button>
           <label class="preview-control wide"><span data-i18n="jumpToPreview">表示位置</span><select id="previewJump"></select></label>
+          <p class="holiday-warning" id="previewHolidayWarning" role="status" hidden></p>
         </div>
         <div class="preview-stage" id="previewStage"><div class="preview-pages" id="previewPages"></div></div>
         <div class="preview-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg><span id="previewNoteText" data-i18n="previewNote">リング側余白は左右ページで自動反転します。PDFは実寸のままA4 / US Letterへ自動配置することもできます。</span></div>
@@ -1311,7 +1331,7 @@
     <div class="enlarged-preview-body" id="enlargedPreviewViewport"><div id="enlargedPreviewPages"></div></div>
   </dialog>
 
-  <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.4.1</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-planner-refill-maker" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
+  <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.4.2</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-planner-refill-maker" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
 
   <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true"><span class="app-toast-message" id="appToastMessage"></span><button class="app-toast-action" id="appToastAction" type="button" hidden></button></div>
 
@@ -1339,10 +1359,10 @@
         <ol class="help-steps">
           <li><strong data-i18n="helpChooseTitle">手帳サイズと紙面を選ぶ</strong><span data-i18n="helpChooseBody">「用紙とレイアウト」で手帳のサイズとレイアウトを選びます。手元のリフィルと寸法が違う場合は、幅と高さを測って「カスタム」に入力します。「日付と内容」で期間や枚数を指定します。</span></li>
           <li><strong data-i18n="helpPaperTitle">印刷する用紙を選ぶ</strong><span data-i18n="helpPaperBody">「PDF出力」の「出力用紙」で、リフィルと同じ大きさの紙に印刷するなら「リフィル実寸」、普通紙に印刷して切り出すなら「A4」か「US Letter」を選びます。切る位置が必要なら「裁断ガイド」をオンにします。</span></li>
-          <li><strong data-i18n="helpTrialTitle">試し刷りで確認する</strong><span data-i18n="helpTrialBody">「プレビュー」で文字の大きさ、書き込むスペース、リング側の余白を確認します。「現在のページ／見開きを試し刷り」を使うと、全期間を印刷する前に仕上がりを確認できます。</span></li>
+          <li><strong data-i18n="helpTrialTitle">試し刷りで確認する</strong><span data-i18n="helpTrialBody">「プレビュー」で文字の大きさやリング側の余白を確認します。試し刷りの対象は「リフィル」では選んだページや見開き、「印刷用紙」では表示中の用紙1枚（両面なら表裏）、「綴じた状態」では表示中の見開きです。</span></li>
           <li><strong data-i18n="helpSaveTitle">PDFを保存して印刷する</strong><span data-i18n="helpSaveBody">「PDFを作成」を押し、完了したら「PDFを保存」。印刷画面では用紙サイズを合わせ、「100%」または「実際のサイズ」を選びます。「用紙に合わせる」を選ぶと、リフィルの寸法が変わります。</span></li>
         </ol>
-        <p data-i18n="helpMobileTip">スマートフォンでは、画面下の「設定」「プレビュー」「PDF出力」で切り替えます。</p>
+        <p data-i18n="helpMobileTip">スマートフォンでは、画面下の「設定」「プレビュー」「PDF出力」で切り替えると、各タブの元の位置に戻ります。PDFができると、作成ボタンの位置に保存ボタンが表示されます。</p>
         <h3 data-i18n="helpPrintTipsTitle">印刷で迷ったら</h3>
         <ul>
           <li data-i18n="helpDuplexBody">「PDF出力」の「両面印刷」で「長辺とじ」か「短辺とじ」を選ぶと、プレビューの「綴じた状態」が使えます。アプリとプリンターで同じとじ方向を選んでください。見開きを綴じたときに左右が向かい合うよう、PDFに白紙が入ることがあります。</li>
@@ -1353,6 +1373,7 @@
         </ul>
         <h3 data-i18n="helpDatesTitle">日付や書き込み欄を調整する</h3>
         <p data-i18n="helpDatesBody">週間は指定した日を含む週全体、日間は期間内で選んだ曜日だけを出力します。日付を手書きしたい場合は「日付なし」を選びます。期間は1900年1月〜2100年12月の範囲で最大60か月です。</p>
+        <p data-i18n="helpHolidaysBody">日本の祝日は2026年・2027年の内閣府公表分と、2028年の法令で日付が決まる14日分を収録しています。2028年の春分の日・秋分の日は公表前のため含めていません。未収録の年があると「プレビュー」と「PDF出力」にお知らせが出ます。</p>
         <p data-i18n="helpOptionsBody">「日付と内容」の「紙面の詳しい設定」で、欄や罫線を調整できます。「自分の休日・記念日」に登録した予定は、日付入りの紙面に反映されます。</p>
         <h3 data-i18n="helpSettingsTitle">設定を残す</h3>
         <p data-i18n="helpSettingsBody">別の端末に設定を移すときは、「リングと見た目」の「見た目」を開き、「設定を保存」でファイルを保存します。移した先では「設定を読み込む」で開きます。ファイルには登録した休日・記念日も含まれます。</p>
@@ -1580,10 +1601,10 @@ SOFTWARE.</pre>
 
       const translations={
         ja:{
-          brandMeta:'手帳サイズに合わせたリフィルPDF',helpTitle:'使い方と注意事項',close:'閉じる',lead:'手帳のサイズに合わせて、予定表やメモ用紙をPDFで作れます。',localBadge:'完全ローカル処理',settingsTitle:'リフィル設定',settingsBody:'種類、サイズ、期間を選ぶとプレビューへすぐ反映されます。',sizeLabel:'サイズ',sizeHelp:'幅 × 高さ',bibleName:'バイブル',mini6Name:'ミニ6',customName:'カスタム',customDim:'寸法を入力',widthLabel:'幅',heightLabel:'高さ',orientationLabel:'向き',orientationHelp:'寸法を自動で入れ替え',portrait:'縦',landscape:'横',refillTypeLabel:'リフィル種類',refillTypeHelp:'表示内容を選択',typeMonthly:'月間',typeYearly:'年間',typeWeekly:'週間',typeDaily:'日間',typeNotes:'メモ',layoutLabel:'レイアウト',layoutHelp:'用途に合わせて選択',layoutMonthlySingle:'月間 1ページ',layoutMonthlySpread:'月間 見開き',layoutYearSingle:'年間 1ページ',layoutYearSpread:'年間 見開き',layoutWeeklyBlock:'週間ブロック',layoutWeeklyNotes:'週間 + メモ',layoutWeeklyVertical:'週間バーチカル',layoutDaily:'1日 1ページ',layoutNotesLined:'横罫',layoutNotesGrid:'方眼',layoutNotesDot:'ドット',startHour:'開始時刻',endHour:'終了時刻',periodLabel:'期間',startMonth:'開始月',endMonth:'終了月',weekStartLabel:'週の始まり',weekStartHelp:'曜日の並びを変更',mondayStart:'月曜日',sundayStart:'日曜日',adjacentTitle:'前後の月の日付',adjacentHelp:'月間の空きマスに表示',holidayTitle:'日本の祝日',holidayHelp:'収録済みの公式データだけを表示',holidayNameTitle:'祝日の名前',holidayNameHelp:'月間・週間・日間に祝日名を表示',holidayColorLabel:'休日の色',holidayColorHelp:'土曜・日曜・祝日を個別に指定',saturdayColorLabel:'土曜日',sundayColorLabel:'日曜日',holidayColorLabelSingle:'祝日',holidayDataAvailable:'祝日データ: 2026年・2027年（内閣府公表分）',holidayDataPartial:'選択期間に祝日データ未収録の年があります。未収録年は推測せず表示しません。',appearanceSettingsTitle:'見た目',stylePresetLabel:'スタイル',stylePresetHelp:'書体・罫線・余白をまとめて変更',styleMinimal:'Minimal',styleClassic:'Classic',styleCompact:'余白狭め',pageColorLabel:'印刷スタイル',pageColorHelp:'見出し・罫線に適用。休日色は別設定',pageColorMono:'モノクロ',pageColorAccent:'アクセントカラー',fontSizeLabel:'文字サイズ',fontSizeSliderHelp:'5段階',fontSizeSliderNote:'1 = 小 / 2 = 標準 / 3 = 大 / 4 = 特大 / 5 = 最大',fontSmall:'小',fontStandard:'標準',fontLarge:'大',fontXLarge:'特大',fontXXLarge:'最大',lineWeightLabel:'罫線',lineLight:'薄い',pageNumberTitle:'ページ番号',pageNumberHelp:'下中央に連番を表示',weekNumberTitle:'週番号',weekNumberHelp:'週間リフィルの見出しに表示',settingsSavedLocally:'設定はこのブラウザー内に自動保存され、次回起動時に復元されます。',resetSettings:'設定を初期状態に戻す',resetSettingsConfirm:'保存済みの設定を消して初期状態に戻しますか？',settingsReset:'設定を初期状態に戻しました',selectedSize:'サイズ',effectiveSize:'実寸',selectedLayout:'レイアウト',pageCount:'生成ページ',pageUnit:'ページ',monthUnit:'か月',yearUnit:'年',weekUnit:'週',dayUnit:'日',notesSettingsLabel:'メモ用紙設定',notesSettingsHelp:'枚数と間隔',notesCountLabel:'枚数',sheetUnit:'枚',noteSpacingLabel:'間隔',notesCountHelp:'罫線間隔は「紙面の詳しい設定」で調整できます。',invalidNotesCount:'1〜100枚で入力してください。',previewTitle:'リフィルプレビュー',actualRatio:'実寸比率',previewNote:'リング側余白は左右ページで自動反転します。PDFは実寸のままA4 / US Letterへ自動配置することもできます。',previewNoteMonthly:'月間見開きは、左ページに月・年と前後月のミニカレンダーを置き、7曜日の日セルを左右で同じ大きさに揃えます。',previewNoteYearly:'年間見開きでは、1〜6月と7〜12月を左右ページへ分けて表示します。',previewNoteWeekly:'週間+メモは、左ページに1週間、右ページにメモ欄を配置します。',previousItem:'前へ',nextItem:'次へ',helpNotePreview: "月間・年間・週間・日間・メモを作成し、実寸またはA4 / US LetterのPDFとして保存できます。",appLicense:'ライセンス',licenseTextTitle:'ライセンス全文',buildInfo:'アプリ情報',appVersion:'バージョン',builtAt:'生成日時',invalidWidth:'40〜300 mmで入力してください。',invalidHeight:'60〜400 mmで入力してください。',invalidDateRange:'終了月は開始月以降にしてください。',rangeTooLong:'期間は最大60か月です。',invalidMonth:'1900年1月〜2100年12月で指定してください。',invalidTimeRange:'開始時刻より後の終了時刻を1〜24時で指定してください。',orientationPortrait:'縦',orientationLandscape:'横',leftPage:'左',rightPage:'右',singlePage:'ページ',notes:'メモ',weekLabel:'第',weekSuffix:'週',ringMarginLabel:'リング側余白',ringMarginHelp:'左右ページで自動反転',ringMarginAuto:'自動',ringMarginManual:'手動',ringMarginValue:'余白幅',firstPageLabel:'最初のページ',firstPageHelp:'1ページ系レイアウトで使用',rightPageLong:'右ページ',leftPageLong:'左ページ',punchGuideTitle:'パンチ位置の目安',punchGuideHelp:'リング側に薄い位置合わせマークを表示',ringBehaviorNote:'見開きレイアウトは左・右ページを固定します。1ページ系は最初のページから左右を交互に切り替えます。',ringMarginSummary:'リング余白',ringAutoSuffix:'自動',invalidRingMargin:'4〜30 mmで入力してください。',pdfExportTitle:'PDF出力',pdfExportHelp:'実寸または印刷用紙へ面付け',filenameLabel:'ファイル名',generatePdf:'PDFを作成',generatingPdf:'PDFを作成中',pdfReady:'PDFを作成しました',savePdf:'PDFを保存',pdfExactNote:'実寸PDFは選択したリフィル寸法で作成します。印刷時は100%（実際のサイズ）を選び、「用紙に合わせる」を使用しないでください。',pdfErrorGeneric:'PDFを作成できませんでした。設定を確認して、もう一度お試しください。',pdfPageRasterError:'ページをPDF用に描画できませんでした。',pdfPagesMeta:'{pages} · {size} · {bytes}',pdfImposedMeta:'{sheets} · {paper} · リフィル {refills} · {bytes}',pdfOutdated:'設定が変更されました。PDFを作り直してください。',printModeLabel:'出力用紙',printModeHelp:'縮小せず実寸で配置',printExact:'リフィル実寸',printOutputSummary:'印刷PDF',cropGuideTitle:'裁断ガイド',cropGuideHelp:'各リフィルの外形を細い線で表示',saveSizeTest:'サイズ確認PDFを保存',printPortrait:'縦',printLandscape:'横',perSheet:'1枚に{count}ページ',sheetCountLabel:'{count}枚の用紙',printLayoutDetail:'{cols}列 × {rows}行 · {sheets}',printDoesNotFit:'このリフィルは{paper}へ実寸で収まりません。リフィル実寸PDFを選択してください。',pdfImpositionNote:'リフィルは縮小せず実寸のまま配置します。印刷時は100%（実際のサイズ）を選び、「用紙に合わせる」を使用しないでください。',sizeTestReady:'サイズ確認PDFを保存しました',sizeTestTitle:'印刷サイズ確認',sizeTestInstruction:'この線が100 mmになることを定規で確認してください。',sizeTestPrint:'印刷設定: 100% / 実際のサイズ',sizeTestNoFit:'選択した用紙ではリフィルを実寸配置できません。サイズ確認線のみ出力します。',duplexLabel:'両面印刷',duplexHelp:'プリンターのとじ方向に合わせる',duplexOff:'片面',duplexLong:'長辺とじ',duplexShort:'短辺とじ',frontSide:'表',backSide:'裏',duplexBlankAdded:'最後の裏面を空白にするため、空白ページを1ページ追加します。',duplexLeadingBlank:'見開きを保つため、最初の左ページの前に白紙を1面追加します。',printMarginLabel:'プリンター余白',printMarginHelp:'用紙の四辺に確保 · 0〜20 mm',printMarginWarning:'0 mmではフチなし印刷が必要な場合があります。プリンターの印刷可能範囲を確認してください。',invalidPrintMargin:'0〜20 mmで入力してください。',duplexRotatedBack:'裁断後にリング側でめくったとき、上下が合うように裏面を180°回転します。',printBlank:'白紙',printContentCount:'内容{count}ページ',printFaceCount:'PDF {count}面',sizeTestAlignment:'両面位置合わせチェック',sizeTestAlignmentHelp:'この2ページを選択したとじ方向で1枚の両面に印刷し、光に透かして十字の重なりを確認してください。プリンターの位置精度は保証しません。',duplexExactNote:'表・裏の順に出力します。プリンター側でも同じとじ方向を選んでください。',duplexImpositionNote:'裏面のリフィル位置は、とじ方向に合わせて反転します。プリンター側でも同じとじ方向を選んでください。',dailySchedule:'予定',dailyTodo:'TODO',dailyNotes:'メモ',notePageLabel:'メモ {page}'
+          brandMeta:'手帳サイズに合わせたリフィルPDF',helpTitle:'使い方と注意事項',close:'閉じる',lead:'手帳のサイズに合わせて、予定表やメモ用紙をPDFで作れます。',localBadge:'完全ローカル処理',settingsTitle:'リフィル設定',settingsBody:'種類、サイズ、期間を選ぶとプレビューへすぐ反映されます。',sizeLabel:'サイズ',sizeHelp:'幅 × 高さ',bibleName:'バイブル',mini6Name:'ミニ6',customName:'カスタム',customDim:'寸法を入力',widthLabel:'幅',heightLabel:'高さ',orientationLabel:'向き',orientationHelp:'寸法を自動で入れ替え',portrait:'縦',landscape:'横',refillTypeLabel:'リフィル種類',refillTypeHelp:'表示内容を選択',typeMonthly:'月間',typeYearly:'年間',typeWeekly:'週間',typeDaily:'日間',typeNotes:'メモ',layoutLabel:'レイアウト',layoutHelp:'用途に合わせて選択',layoutMonthlySingle:'月間 1ページ',layoutMonthlySpread:'月間 見開き',layoutYearSingle:'年間 1ページ',layoutYearSpread:'年間 見開き',layoutWeeklyBlock:'週間ブロック',layoutWeeklyNotes:'週間 + メモ',layoutWeeklyVertical:'週間バーチカル',layoutDaily:'1日 1ページ',layoutNotesLined:'横罫',layoutNotesGrid:'方眼',layoutNotesDot:'ドット',startHour:'開始時刻',endHour:'終了時刻',periodLabel:'期間',startMonth:'開始月',endMonth:'終了月',weekStartLabel:'週の始まり',weekStartHelp:'曜日の並びを変更',mondayStart:'月曜日',sundayStart:'日曜日',adjacentTitle:'前後の月の日付',adjacentHelp:'月間の空きマスに表示',holidayTitle:'日本の祝日',holidayHelp:'収録した祝日を紙面に表示',holidayNameTitle:'祝日の名前',holidayNameHelp:'月間・週間・日間に祝日名を表示',holidayColorLabel:'休日の色',holidayColorHelp:'土曜・日曜・祝日を個別に指定',saturdayColorLabel:'土曜日',sundayColorLabel:'日曜日',holidayColorLabelSingle:'祝日',holidayDataAvailable:'祝日データ: 2026年・2027年（内閣府公表分）',holidayDataPartial:'{years}の日本の祝日は未収録です。',appearanceSettingsTitle:'見た目',stylePresetLabel:'スタイル',stylePresetHelp:'書体・罫線・余白をまとめて変更',styleMinimal:'Minimal',styleClassic:'Classic',styleCompact:'余白狭め',pageColorLabel:'印刷スタイル',pageColorHelp:'見出し・罫線に適用。休日色は別設定',pageColorMono:'モノクロ',pageColorAccent:'アクセントカラー',fontSizeLabel:'文字サイズ',fontSizeSliderHelp:'5段階',fontSizeSliderNote:'1 = 小 / 2 = 標準 / 3 = 大 / 4 = 特大 / 5 = 最大',fontSmall:'小',fontStandard:'標準',fontLarge:'大',fontXLarge:'特大',fontXXLarge:'最大',lineWeightLabel:'罫線',lineLight:'薄い',pageNumberTitle:'ページ番号',pageNumberHelp:'下中央に連番を表示',weekNumberTitle:'週番号',weekNumberHelp:'週間リフィルの見出しに表示',settingsSavedLocally:'設定はこのブラウザー内に自動保存され、次回起動時に復元されます。',resetSettings:'設定を初期状態に戻す',resetSettingsConfirm:'保存済みの設定を消して初期状態に戻しますか？',settingsReset:'設定を初期状態に戻しました',selectedSize:'サイズ',effectiveSize:'実寸',selectedLayout:'レイアウト',pageCount:'生成ページ',pageUnit:'ページ',monthUnit:'か月',yearUnit:'年',weekUnit:'週',dayUnit:'日',notesSettingsLabel:'メモ用紙設定',notesSettingsHelp:'枚数と間隔',notesCountLabel:'枚数',sheetUnit:'枚',noteSpacingLabel:'間隔',notesCountHelp:'罫線間隔は「紙面の詳しい設定」で調整できます。',invalidNotesCount:'1〜100枚で入力してください。',previewTitle:'リフィルプレビュー',actualRatio:'実寸比率',previewNote:'リング側余白は左右ページで自動反転します。PDFは実寸のままA4 / US Letterへ自動配置することもできます。',previewNoteMonthly:'月間見開きは、左ページに月・年と前後月のミニカレンダーを置き、7曜日の日セルを左右で同じ大きさに揃えます。',previewNoteYearly:'年間見開きでは、1〜6月と7〜12月を左右ページへ分けて表示します。',previewNoteWeekly:'週間+メモは、左ページに1週間、右ページにメモ欄を配置します。',previousItem:'前へ',nextItem:'次へ',helpNotePreview: "月間・年間・週間・日間・メモを作成し、実寸またはA4 / US LetterのPDFとして保存できます。",appLicense:'ライセンス',licenseTextTitle:'ライセンス全文',buildInfo:'アプリ情報',appVersion:'バージョン',builtAt:'生成日時',invalidWidth:'40〜300 mmで入力してください。',invalidHeight:'60〜400 mmで入力してください。',invalidDateRange:'終了月は開始月以降にしてください。',rangeTooLong:'期間は最大60か月です。',invalidMonth:'1900年1月〜2100年12月で指定してください。',invalidTimeRange:'開始時刻より後の終了時刻を1〜24時で指定してください。',orientationPortrait:'縦',orientationLandscape:'横',leftPage:'左',rightPage:'右',singlePage:'ページ',notes:'メモ',weekLabel:'第',weekSuffix:'週',ringMarginLabel:'リング側余白',ringMarginHelp:'左右ページで自動反転',ringMarginAuto:'自動',ringMarginManual:'手動',ringMarginValue:'余白幅',firstPageLabel:'最初のページ',firstPageHelp:'1ページ系レイアウトで使用',rightPageLong:'右ページ',leftPageLong:'左ページ',punchGuideTitle:'パンチ位置の目安',punchGuideHelp:'リング側に薄い位置合わせマークを表示',ringBehaviorNote:'見開きレイアウトは左・右ページを固定します。1ページ系は最初のページから左右を交互に切り替えます。',ringMarginSummary:'リング余白',ringAutoSuffix:'自動',invalidRingMargin:'4〜30 mmで入力してください。',pdfExportTitle:'PDF出力',pdfExportHelp:'実寸または印刷用紙へ面付け',filenameLabel:'ファイル名',generatePdf:'PDFを作成',generatingPdf:'PDFを作成中',pdfReady:'PDFを作成しました',savePdf:'PDFを保存',pdfExactNote:'実寸PDFは選択したリフィル寸法で作成します。印刷時は100%（実際のサイズ）を選び、「用紙に合わせる」を使用しないでください。',pdfErrorGeneric:'PDFを作成できませんでした。設定を確認して、もう一度お試しください。',pdfPageRasterError:'ページをPDF用に描画できませんでした。',pdfPagesMeta:'{pages} · {size} · {bytes}',pdfImposedMeta:'{sheets} · {paper} · リフィル {refills} · {bytes}',pdfOutdated:'設定が変更されました。PDFを作り直してください。',printModeLabel:'出力用紙',printModeHelp:'縮小せず実寸で配置',printExact:'リフィル実寸',printOutputSummary:'印刷PDF',cropGuideTitle:'裁断ガイド',cropGuideHelp:'各リフィルの外形を細い線で表示',saveSizeTest:'サイズ確認PDFを保存',printPortrait:'縦',printLandscape:'横',perSheet:'1枚に{count}ページ',sheetCountLabel:'{count}枚の用紙',printLayoutDetail:'{cols}列 × {rows}行 · {sheets}',printDoesNotFit:'このリフィルは{paper}へ実寸で収まりません。リフィル実寸PDFを選択してください。',pdfImpositionNote:'リフィルは縮小せず実寸のまま配置します。印刷時は100%（実際のサイズ）を選び、「用紙に合わせる」を使用しないでください。',sizeTestReady:'サイズ確認PDFを保存しました',sizeTestTitle:'印刷サイズ確認',sizeTestInstruction:'この線が100 mmになることを定規で確認してください。',sizeTestPrint:'印刷設定: 100% / 実際のサイズ',sizeTestNoFit:'選択した用紙ではリフィルを実寸配置できません。サイズ確認線のみ出力します。',duplexLabel:'両面印刷',duplexHelp:'プリンターのとじ方向に合わせる',duplexOff:'片面',duplexLong:'長辺とじ',duplexShort:'短辺とじ',frontSide:'表',backSide:'裏',duplexBlankAdded:'最後の裏面を空白にするため、空白ページを1ページ追加します。',duplexLeadingBlank:'見開きを保つため、最初の左ページの前に白紙を1面追加します。',printMarginLabel:'プリンター余白',printMarginHelp:'用紙の四辺に確保 · 0〜20 mm',printMarginWarning:'0 mmではフチなし印刷が必要な場合があります。プリンターの印刷可能範囲を確認してください。',invalidPrintMargin:'0〜20 mmで入力してください。',duplexRotatedBack:'裁断後にリング側でめくったとき、上下が合うように裏面を180°回転します。',printBlank:'白紙',printContentCount:'内容{count}ページ',printFaceCount:'PDF {count}面',sizeTestAlignment:'両面位置合わせチェック',sizeTestAlignmentHelp:'この2ページを選択したとじ方向で1枚の両面に印刷し、光に透かして十字の重なりを確認してください。プリンターの位置精度は保証しません。',duplexExactNote:'表・裏の順に出力します。プリンター側でも同じとじ方向を選んでください。',duplexImpositionNote:'裏面のリフィル位置は、とじ方向に合わせて反転します。プリンター側でも同じとじ方向を選んでください。',dailySchedule:'予定',dailyTodo:'TODO',dailyNotes:'メモ',notePageLabel:'メモ {page}'
         },
         en:{
-          brandMeta:'Printable refills sized for your planner',helpTitle:'How to use & notes',close:'Close',lead:'Create calendar and note pages as PDFs sized to fit your planner.',localBadge:'Fully local processing',settingsTitle:'Refill settings',settingsBody:'Type, size and date range update the preview immediately.',sizeLabel:'Size',sizeHelp:'Width × height',bibleName:'Bible',mini6Name:'Mini 6',customName:'Custom',customDim:'Enter dimensions',widthLabel:'Width',heightLabel:'Height',orientationLabel:'Orientation',orientationHelp:'Dimensions swap automatically',portrait:'Portrait',landscape:'Landscape',refillTypeLabel:'Refill type',refillTypeHelp:'Choose what to show',typeMonthly:'Monthly',typeYearly:'Yearly',typeWeekly:'Weekly',typeDaily:'Daily',typeNotes:'Notes',layoutLabel:'Layout',layoutHelp:'Choose for your planning style',layoutMonthlySingle:'Monthly · one page',layoutMonthlySpread:'Monthly · spread',layoutYearSingle:'Year · one page',layoutYearSpread:'Year · spread',layoutWeeklyBlock:'Weekly block',layoutWeeklyNotes:'Weekly + notes',layoutWeeklyVertical:'Weekly vertical',layoutDaily:'Daily · one page',layoutNotesLined:'Ruled',layoutNotesGrid:'Grid',layoutNotesDot:'Dot grid',startHour:'Start hour',endHour:'End hour',periodLabel:'Date range',startMonth:'Start month',endMonth:'End month',weekStartLabel:'Week starts on',weekStartHelp:'Changes weekday order',mondayStart:'Monday',sundayStart:'Sunday',adjacentTitle:'Adjacent month dates',adjacentHelp:'Show in empty monthly cells',holidayTitle:'Japanese holidays',holidayHelp:'Show only bundled official holiday data',holidayNameTitle:'Holiday names',holidayNameHelp:'Show holiday names on monthly, weekly, and daily refills',holidayColorLabel:'Day-off colors',holidayColorHelp:'Set Saturday, Sunday, and holiday colors separately',saturdayColorLabel:'Saturday',sundayColorLabel:'Sunday',holidayColorLabelSingle:'Holiday',holidayDataAvailable:'Holiday data: 2026 and 2027 (Cabinet Office)',holidayDataPartial:'Some selected years do not have bundled holiday data. Unverified dates are not guessed or shown.',appearanceSettingsTitle:'Appearance',stylePresetLabel:'Style',stylePresetHelp:'Change typography, rules, and margins',styleMinimal:'Minimal',styleClassic:'Classic',styleCompact:'Tight Margins',pageColorLabel:'Print style',pageColorHelp:'Monochrome first',pageColorMono:'Monochrome',pageColorAccent:'Accent color',fontSizeLabel:'Text size',fontSizeSliderHelp:'5 levels',fontSizeSliderNote:'1 = Small · 2 = Standard · 3 = Large · 4 = X-Large · 5 = Max',fontSmall:'Small',fontStandard:'Standard',fontLarge:'Large',fontXLarge:'X-Large',fontXXLarge:'Max',lineWeightLabel:'Rules',lineLight:'Light',pageNumberTitle:'Page numbers',pageNumberHelp:'Show sequential numbers at the bottom',weekNumberTitle:'Week numbers',weekNumberHelp:'Show a week number on weekly refills',settingsSavedLocally:'Settings are saved in this browser and restored next time.',resetSettings:'Reset settings',resetSettingsConfirm:'Clear saved settings and restore defaults?',settingsReset:'Settings were reset',selectedSize:'Size',effectiveSize:'Physical size',selectedLayout:'Layout',pageCount:'Generated pages',pageUnit:'pages',monthUnit:'months',yearUnit:'years',weekUnit:'weeks',dayUnit:'days',notesSettingsLabel:'Note paper settings',notesSettingsHelp:'Page count and spacing',notesCountLabel:'Pages',sheetUnit:'pg',noteSpacingLabel:'Spacing',notesCountHelp:'Ruled paper uses 7 mm spacing. Grid and dot grid support 4 mm or 5 mm.',invalidNotesCount:'Enter 1 to 100 pages.',previewTitle:'Refill preview',actualRatio:'Exact ratio',previewNote:'Ring-side margins flip with the page side. PDFs can also place full-size refills automatically on A4 / US Letter.',previewNoteMonthly:'Monthly spread keeps every day cell the same size, with month/year and previous/next mini calendars in a left-side information rail.',previewNoteYearly:'In yearly spread mode, January–June and July–December are split across facing pages.',previewNoteWeekly:'Weekly + notes places the week on the left page and a notes page on the right.',previousItem:'Previous',nextItem:'Next',helpNotePreview: "Create monthly, yearly, weekly, daily, or note refills and save them as exact-size or A4 / US Letter PDFs.",appLicense:'License',licenseTextTitle:'Full license text',buildInfo:'About this app',appVersion:'Version',builtAt:'Built at',invalidWidth:'Enter a value from 40 to 300 mm.',invalidHeight:'Enter a value from 60 to 400 mm.',invalidDateRange:'End month must be the same as or later than start month.',rangeTooLong:'Choose a range of up to 60 months.',invalidMonth:'Choose a month from January 1900 through December 2100.',invalidTimeRange:'Choose an end hour after the start hour, from 1 through 24.',orientationPortrait:'Portrait',orientationLandscape:'Landscape',leftPage:'Left',rightPage:'Right',singlePage:'Page',notes:'Notes',weekLabel:'Week',weekSuffix:'',ringMarginLabel:'Ring-side margin',ringMarginHelp:'Flips automatically by page side',ringMarginAuto:'Auto',ringMarginManual:'Manual',ringMarginValue:'Margin width',firstPageLabel:'First page',firstPageHelp:'Used for one-page layouts',rightPageLong:'Right page',leftPageLong:'Left page',punchGuideTitle:'Punch position guide',punchGuideHelp:'Show faint alignment marks on the ring side',ringBehaviorNote:'Spread layouts keep fixed left/right pages. One-page layouts alternate sides from the selected first page.',ringMarginSummary:'Ring margin',ringAutoSuffix:'auto',invalidRingMargin:'Enter a value from 4 to 30 mm.',pdfExportTitle:'PDF export',pdfExportHelp:'Exact size or print-sheet imposition',filenameLabel:'Filename',generatePdf:'Create PDF',generatingPdf:'Creating PDF',pdfReady:'PDF created',savePdf:'Save PDF',pdfExactNote:'Exact-size PDF pages use the selected refill dimensions. Print at 100% / Actual size and do not use Fit to page.',pdfErrorGeneric:'The PDF could not be created. Check the settings and try again.',pdfPageRasterError:'A page could not be rendered for PDF export.',pdfPagesMeta:'{pages} · {size} · {bytes}',pdfImposedMeta:'{sheets} · {paper} · {refills} refills · {bytes}',pdfOutdated:'Settings changed. Create the PDF again.',printModeLabel:'Output paper',printModeHelp:'Place at full size without scaling',printExact:'Exact refill size',printOutputSummary:'Print PDF',cropGuideTitle:'Crop guides',cropGuideHelp:'Show a thin outline around each refill',saveSizeTest:'Save print-size test PDF',printPortrait:'Portrait',printLandscape:'Landscape',perSheet:'{count} refills per sheet',sheetCountLabel:'{count} sheets',printLayoutDetail:'{cols} columns × {rows} rows · {sheets}',printDoesNotFit:'This refill does not fit on {paper} at full size. Choose Exact refill size instead.',pdfImpositionNote:'Refills are placed at full physical size without scaling. Print at 100% / Actual size and do not use Fit to page.',sizeTestReady:'Print-size test PDF saved',sizeTestTitle:'Print size check',sizeTestInstruction:'Measure this line and confirm it is exactly 100 mm.',sizeTestPrint:'Print setting: 100% / Actual size',sizeTestNoFit:'The selected paper cannot contain the refill at full size. The test line is still included.',duplexLabel:'Duplex printing',duplexHelp:'Match your printer flip edge',duplexOff:'Single-sided',duplexLong:'Long-edge flip',duplexShort:'Short-edge flip',frontSide:'Front',backSide:'Back',duplexBlankAdded:'One blank page will be added so the final back side stays blank.',duplexLeadingBlank:'One blank face is added before the first left page to keep facing spreads together.',printMarginLabel:'Printer margin',printMarginHelp:'Reserved on all four paper edges · 0–20 mm',printMarginWarning:'0 mm may require borderless printing. Check your printer’s printable area.',invalidPrintMargin:'Enter a value from 0 to 20 mm.',duplexRotatedBack:'Back artwork is rotated 180° so cut refills are upright when turned at the ring edge.',printBlank:'Blank',printContentCount:'{count} content pages',printFaceCount:'{count} PDF faces',sizeTestAlignment:'Duplex alignment check',sizeTestAlignmentHelp:'Print this pair on one sheet with the selected flip edge. Hold it to the light and compare the crosses. Printer alignment is not guaranteed.',duplexExactNote:'Pages are output in front/back order. Use the same flip edge in your printer settings.',duplexImpositionNote:'Back-side refill positions are mirrored for the selected flip edge. Use the same flip edge in your printer settings.',dailySchedule:'Schedule',dailyTodo:'TODO',dailyNotes:'Notes',notePageLabel:'Notes {page}'
+          brandMeta:'Printable refills sized for your planner',helpTitle:'How to use & notes',close:'Close',lead:'Create calendar and note pages as PDFs sized to fit your planner.',localBadge:'Fully local processing',settingsTitle:'Refill settings',settingsBody:'Type, size and date range update the preview immediately.',sizeLabel:'Size',sizeHelp:'Width × height',bibleName:'Bible',mini6Name:'Mini 6',customName:'Custom',customDim:'Enter dimensions',widthLabel:'Width',heightLabel:'Height',orientationLabel:'Orientation',orientationHelp:'Dimensions swap automatically',portrait:'Portrait',landscape:'Landscape',refillTypeLabel:'Refill type',refillTypeHelp:'Choose what to show',typeMonthly:'Monthly',typeYearly:'Yearly',typeWeekly:'Weekly',typeDaily:'Daily',typeNotes:'Notes',layoutLabel:'Layout',layoutHelp:'Choose for your planning style',layoutMonthlySingle:'Monthly · one page',layoutMonthlySpread:'Monthly · spread',layoutYearSingle:'Year · one page',layoutYearSpread:'Year · spread',layoutWeeklyBlock:'Weekly block',layoutWeeklyNotes:'Weekly + notes',layoutWeeklyVertical:'Weekly vertical',layoutDaily:'Daily · one page',layoutNotesLined:'Ruled',layoutNotesGrid:'Grid',layoutNotesDot:'Dot grid',startHour:'Start hour',endHour:'End hour',periodLabel:'Date range',startMonth:'Start month',endMonth:'End month',weekStartLabel:'Week starts on',weekStartHelp:'Changes weekday order',mondayStart:'Monday',sundayStart:'Sunday',adjacentTitle:'Adjacent month dates',adjacentHelp:'Show in empty monthly cells',holidayTitle:'Japanese holidays',holidayHelp:'Mark included holidays on the page',holidayNameTitle:'Holiday names',holidayNameHelp:'Show holiday names on monthly, weekly, and daily refills',holidayColorLabel:'Day-off colors',holidayColorHelp:'Set Saturday, Sunday, and holiday colors separately',saturdayColorLabel:'Saturday',sundayColorLabel:'Sunday',holidayColorLabelSingle:'Holiday',holidayDataAvailable:'Holiday data: 2026 and 2027 (Cabinet Office)',holidayDataPartial:'We do not have Japanese holiday data for {years}.',appearanceSettingsTitle:'Appearance',stylePresetLabel:'Style',stylePresetHelp:'Change typography, rules, and margins',styleMinimal:'Minimal',styleClassic:'Classic',styleCompact:'Tight Margins',pageColorLabel:'Print style',pageColorHelp:'Monochrome first',pageColorMono:'Monochrome',pageColorAccent:'Accent color',fontSizeLabel:'Text size',fontSizeSliderHelp:'5 levels',fontSizeSliderNote:'1 = Small · 2 = Standard · 3 = Large · 4 = X-Large · 5 = Max',fontSmall:'Small',fontStandard:'Standard',fontLarge:'Large',fontXLarge:'X-Large',fontXXLarge:'Max',lineWeightLabel:'Rules',lineLight:'Light',pageNumberTitle:'Page numbers',pageNumberHelp:'Show sequential numbers at the bottom',weekNumberTitle:'Week numbers',weekNumberHelp:'Show a week number on weekly refills',settingsSavedLocally:'Settings are saved in this browser and restored next time.',resetSettings:'Reset settings',resetSettingsConfirm:'Clear saved settings and restore defaults?',settingsReset:'Settings were reset',selectedSize:'Size',effectiveSize:'Physical size',selectedLayout:'Layout',pageCount:'Generated pages',pageUnit:'pages',monthUnit:'months',yearUnit:'years',weekUnit:'weeks',dayUnit:'days',notesSettingsLabel:'Note paper settings',notesSettingsHelp:'Page count and spacing',notesCountLabel:'Pages',sheetUnit:'pg',noteSpacingLabel:'Spacing',notesCountHelp:'Ruled paper uses 7 mm spacing. Grid and dot grid support 4 mm or 5 mm.',invalidNotesCount:'Enter 1 to 100 pages.',previewTitle:'Refill preview',actualRatio:'Exact ratio',previewNote:'Ring-side margins flip with the page side. PDFs can also place full-size refills automatically on A4 / US Letter.',previewNoteMonthly:'Monthly spread keeps every day cell the same size, with month/year and previous/next mini calendars in a left-side information rail.',previewNoteYearly:'In yearly spread mode, January–June and July–December are split across facing pages.',previewNoteWeekly:'Weekly + notes places the week on the left page and a notes page on the right.',previousItem:'Previous',nextItem:'Next',helpNotePreview: "Create monthly, yearly, weekly, daily, or note refills and save them as exact-size or A4 / US Letter PDFs.",appLicense:'License',licenseTextTitle:'Full license text',buildInfo:'About this app',appVersion:'Version',builtAt:'Built at',invalidWidth:'Enter a value from 40 to 300 mm.',invalidHeight:'Enter a value from 60 to 400 mm.',invalidDateRange:'End month must be the same as or later than start month.',rangeTooLong:'Choose a range of up to 60 months.',invalidMonth:'Choose a month from January 1900 through December 2100.',invalidTimeRange:'Choose an end hour after the start hour, from 1 through 24.',orientationPortrait:'Portrait',orientationLandscape:'Landscape',leftPage:'Left',rightPage:'Right',singlePage:'Page',notes:'Notes',weekLabel:'Week',weekSuffix:'',ringMarginLabel:'Ring-side margin',ringMarginHelp:'Flips automatically by page side',ringMarginAuto:'Auto',ringMarginManual:'Manual',ringMarginValue:'Margin width',firstPageLabel:'First page',firstPageHelp:'Used for one-page layouts',rightPageLong:'Right page',leftPageLong:'Left page',punchGuideTitle:'Punch position guide',punchGuideHelp:'Show faint alignment marks on the ring side',ringBehaviorNote:'Spread layouts keep fixed left/right pages. One-page layouts alternate sides from the selected first page.',ringMarginSummary:'Ring margin',ringAutoSuffix:'auto',invalidRingMargin:'Enter a value from 4 to 30 mm.',pdfExportTitle:'PDF export',pdfExportHelp:'Exact size or print-sheet imposition',filenameLabel:'Filename',generatePdf:'Create PDF',generatingPdf:'Creating PDF',pdfReady:'PDF created',savePdf:'Save PDF',pdfExactNote:'Exact-size PDF pages use the selected refill dimensions. Print at 100% / Actual size and do not use Fit to page.',pdfErrorGeneric:'The PDF could not be created. Check the settings and try again.',pdfPageRasterError:'A page could not be rendered for PDF export.',pdfPagesMeta:'{pages} · {size} · {bytes}',pdfImposedMeta:'{sheets} · {paper} · {refills} refills · {bytes}',pdfOutdated:'Settings changed. Create the PDF again.',printModeLabel:'Output paper',printModeHelp:'Place at full size without scaling',printExact:'Exact refill size',printOutputSummary:'Print PDF',cropGuideTitle:'Crop guides',cropGuideHelp:'Show a thin outline around each refill',saveSizeTest:'Save print-size test PDF',printPortrait:'Portrait',printLandscape:'Landscape',perSheet:'{count} refills per sheet',sheetCountLabel:'{count} sheets',printLayoutDetail:'{cols} columns × {rows} rows · {sheets}',printDoesNotFit:'This refill does not fit on {paper} at full size. Choose Exact refill size instead.',pdfImpositionNote:'Refills are placed at full physical size without scaling. Print at 100% / Actual size and do not use Fit to page.',sizeTestReady:'Print-size test PDF saved',sizeTestTitle:'Print size check',sizeTestInstruction:'Measure this line and confirm it is exactly 100 mm.',sizeTestPrint:'Print setting: 100% / Actual size',sizeTestNoFit:'The selected paper cannot contain the refill at full size. The test line is still included.',duplexLabel:'Duplex printing',duplexHelp:'Match your printer flip edge',duplexOff:'Single-sided',duplexLong:'Long-edge flip',duplexShort:'Short-edge flip',frontSide:'Front',backSide:'Back',duplexBlankAdded:'One blank page will be added so the final back side stays blank.',duplexLeadingBlank:'One blank face is added before the first left page to keep facing spreads together.',printMarginLabel:'Printer margin',printMarginHelp:'Reserved on all four paper edges · 0–20 mm',printMarginWarning:'0 mm may require borderless printing. Check your printer’s printable area.',invalidPrintMargin:'Enter a value from 0 to 20 mm.',duplexRotatedBack:'Back artwork is rotated 180° so cut refills are upright when turned at the ring edge.',printBlank:'Blank',printContentCount:'{count} content pages',printFaceCount:'{count} PDF faces',sizeTestAlignment:'Duplex alignment check',sizeTestAlignmentHelp:'Print this pair on one sheet with the selected flip edge. Hold it to the light and compare the crosses. Printer alignment is not guaranteed.',duplexExactNote:'Pages are output in front/back order. Use the same flip edge in your printer settings.',duplexImpositionNote:'Back-side refill positions are mirrored for the selected flip edge. Use the same flip edge in your printer settings.',dailySchedule:'Schedule',dailyTodo:'TODO',dailyNotes:'Notes',notePageLabel:'Notes {page}'
         }
       };
 
@@ -1643,8 +1664,14 @@ SOFTWARE.</pre>
         "mobilePreviewLabel": "プレビュー",
         "mobileOutputLabel": "PDF出力",
         "trialPdf": "現在のページ／見開きを試し刷り",
+        "trialSheet": "表示中の用紙を試し刷り",
+        "trialBound": "表示中の見開きを試し刷り",
+        "holidayData2028": "{year}の祝日は14日分を収録。春分の日・秋分の日は未収録です。",
+        "holidayAdjacentYear": "{year}（前後月）",
         "trialScope": "試し刷り対象: {label}",
         "trialReady": "試し刷りPDFを作成しました",
+        "saveTrial": "試し刷りPDFを保存",
+        "savePreviousTrial": "前回分を保存",
         "trialResult": "試し刷り · {label}",
         "cancelGeneration": "作成をキャンセル",
         "pdfCancelled": "PDFの作成をキャンセルしました。",
@@ -1687,8 +1714,14 @@ SOFTWARE.</pre>
         "mobilePreviewLabel": "Preview",
         "mobileOutputLabel": "PDF output",
         "trialPdf": "Trial PDF · current page / spread",
+        "trialSheet": "Trial PDF · current sheet",
+        "trialBound": "Trial PDF · current bound spread",
+        "holidayData2028": "14 Japanese holidays are included for {year}. The two equinox holidays are missing.",
+        "holidayAdjacentYear": "{year} (adjacent month)",
         "trialScope": "Trial selection: {label}",
         "trialReady": "Trial PDF ready",
+        "saveTrial": "Save trial PDF",
+        "savePreviousTrial": "Save previous trial",
         "trialResult": "Trial · {label}",
         "cancelGeneration": "Cancel generation",
         "pdfCancelled": "PDF generation cancelled.",
@@ -1886,10 +1919,10 @@ SOFTWARE.</pre>
         "helpPaperTitle": "印刷する用紙を選ぶ",
         "helpPaperBody": "「PDF出力」の「出力用紙」で、リフィルと同じ大きさの紙に印刷するなら「リフィル実寸」、普通紙に印刷して切り出すなら「A4」か「US Letter」を選びます。切る位置が必要なら「裁断ガイド」をオンにします。",
         "helpTrialTitle": "試し刷りで確認する",
-        "helpTrialBody": "「プレビュー」で文字の大きさ、書き込むスペース、リング側の余白を確認します。「現在のページ／見開きを試し刷り」を使うと、全期間を印刷する前に仕上がりを確認できます。",
+        "helpTrialBody": "「プレビュー」で文字の大きさやリング側の余白を確認します。試し刷りの対象は「リフィル」では選んだページや見開き、「印刷用紙」では表示中の用紙1枚（両面なら表裏）、「綴じた状態」では表示中の見開きです。",
         "helpSaveTitle": "PDFを保存して印刷する",
         "helpSaveBody": "「PDFを作成」を押し、完了したら「PDFを保存」。印刷画面では用紙サイズを合わせ、「100%」または「実際のサイズ」を選びます。「用紙に合わせる」を選ぶと、リフィルの寸法が変わります。",
-        "helpMobileTip": "スマートフォンでは、画面下の「設定」「プレビュー」「PDF出力」で切り替えます。",
+        "helpMobileTip": "スマートフォンでは、画面下の「設定」「プレビュー」「PDF出力」で切り替えると、各タブの元の位置に戻ります。PDFができると、作成ボタンの位置に保存ボタンが表示されます。",
         "helpPrintTipsTitle": "印刷で迷ったら",
         "helpDuplexBody": "「PDF出力」の「両面印刷」で「長辺とじ」か「短辺とじ」を選ぶと、プレビューの「綴じた状態」が使えます。アプリとプリンターで同じとじ方向を選んでください。見開きを綴じたときに左右が向かい合うよう、PDFに白紙が入ることがあります。",
         "helpScaleBody": "寸法や表裏のずれが気になるときは「サイズ確認PDFを保存」から確認用の紙を印刷します。パンチ位置の印は穴を開ける際の目安です。",
@@ -1897,6 +1930,7 @@ SOFTWARE.</pre>
         "helpInputBody": "PDFを作れないときは「入力を確認」で空欄や範囲外の値を直し、もう一度「PDFを作成」を押します。",
         "helpDatesTitle": "日付や書き込み欄を調整する",
         "helpDatesBody": "週間は指定した日を含む週全体、日間は期間内で選んだ曜日だけを出力します。日付を手書きしたい場合は「日付なし」を選びます。期間は1900年1月〜2100年12月の範囲で最大60か月です。",
+        "helpHolidaysBody": "日本の祝日は2026年・2027年の内閣府公表分と、2028年の法令で日付が決まる14日分を収録しています。2028年の春分の日・秋分の日は公表前のため含めていません。未収録の年があると「プレビュー」と「PDF出力」にお知らせが出ます。",
         "helpOptionsBody": "「日付と内容」の「紙面の詳しい設定」で、欄や罫線を調整できます。「自分の休日・記念日」に登録した予定は、日付入りの紙面に反映されます。",
         "helpSettingsTitle": "設定を残す",
         "helpSettingsBody": "別の端末に設定を移すときは、「リングと見た目」の「見た目」を開き、「設定を保存」でファイルを保存します。移した先では「設定を読み込む」で開きます。ファイルには登録した休日・記念日も含まれます。",
@@ -1909,10 +1943,10 @@ SOFTWARE.</pre>
         "helpPaperTitle": "Choose the paper you will print on",
         "helpPaperBody": "Under “Output paper” in PDF export, choose “Exact refill size” to print on refill-sized paper, or choose “A4” or “US Letter” to print on a larger sheet and trim it. Turn on “Crop guides” for cutting marks.",
         "helpTrialTitle": "Check with a trial print",
-        "helpTrialBody": "In Preview, check the type size, writing space, and ring margin. Use “Trial PDF · current page / spread” before printing the full range.",
+        "helpTrialBody": "Check the type size and ring margin in Preview. A trial prints the selected page or spread in “Refill”, one sheet in “Print sheets” (both sides for duplex), or the visible spread in “Bound”.",
         "helpSaveTitle": "Save the PDF and print it",
         "helpSaveBody": "Select “Create PDF”, then “Save PDF”. In the print dialog, match the paper size and select “100%” or “Actual size”. “Fit to page” can change the dimensions of the refill.",
-        "helpMobileTip": "On a phone, use the Settings, Preview, and PDF output tabs at the bottom.",
+        "helpMobileTip": "On a phone, each tab remembers your scroll position. When your PDF is ready, the save button appears where you started the export.",
         "helpPrintTipsTitle": "Printing tips",
         "helpDuplexBody": "To enable “Bound” in Preview, choose “Long-edge flip” or “Short-edge flip” under “Duplex printing” in PDF export. Select the same flip edge in your printer settings. The PDF may include blank pages so spreads face each other when bound.",
         "helpScaleBody": "If size or front-to-back alignment is a concern, use “Save print-size test PDF” and print the test sheet. Punch marks are guides for positioning holes.",
@@ -1920,6 +1954,7 @@ SOFTWARE.</pre>
         "helpInputBody": "If PDF creation is blocked, select “Review inputs”, correct the missing or out-of-range values, and select “Create PDF” again.",
         "helpDatesTitle": "Dates and writing space",
         "helpDatesBody": "Weekly layouts include the full weeks containing your start and end dates. Daily layouts include only the selected weekdays in your range. Choose “Undated” to fill in dates by hand. You can select up to 60 months between January 1900 and December 2100.",
+        "helpHolidaysBody": "Japanese holidays include the Cabinet Office lists for 2026 and 2027 and 14 dates set by law for 2028. The two 2028 equinox holidays await official publication. Preview and PDF output flag missing or partial years.",
         "helpOptionsBody": "Under “Dates & content”, open “Page details” to adjust writing areas and ruling. Entries added under “Personal days off and events” appear on dated pages.",
         "helpSettingsTitle": "Keep your settings",
         "helpSettingsBody": "To move your settings to another device, open “Appearance” under “Ring & appearance” and choose “Save settings”. On the other device, open the file with “Load settings”. The file also contains any days off or events you added.",
@@ -1993,6 +2028,7 @@ SOFTWARE.</pre>
       // Presentation state never participates in settings persistence or PDF freshness.
       const previewPresentation = { mode: 'refill', sheetIndex: 0, boundIndex: 0, side: 'both', mobilePage: 'settingsPage' };
       const mobileFocus = new Map();
+      const mobileScroll = new Map();
       let enlargedRestoreFocus = null;
 
       let generationJob = null;
@@ -2071,7 +2107,24 @@ SOFTWARE.</pre>
       function detectLanguage(){if(APP_CONFIG.defaultLanguage==='ja'||APP_CONFIG.defaultLanguage==='en')return APP_CONFIG.defaultLanguage;return(navigator.language||'').toLowerCase().startsWith('ja')?'ja':'en';}
       const JP_HOLIDAYS=Object.freeze({
         '2026-01-01':['元日','New Year’s Day'],'2026-01-12':['成人の日','Coming of Age Day'],'2026-02-11':['建国記念の日','National Foundation Day'],'2026-02-23':['天皇誕生日','Emperor’s Birthday'],'2026-03-20':['春分の日','Vernal Equinox Day'],'2026-04-29':['昭和の日','Showa Day'],'2026-05-03':['憲法記念日','Constitution Memorial Day'],'2026-05-04':['みどりの日','Greenery Day'],'2026-05-05':['こどもの日','Children’s Day'],'2026-05-06':['休日','Holiday'],'2026-07-20':['海の日','Marine Day'],'2026-08-11':['山の日','Mountain Day'],'2026-09-21':['敬老の日','Respect for the Aged Day'],'2026-09-22':['休日','Holiday'],'2026-09-23':['秋分の日','Autumnal Equinox Day'],'2026-10-12':['スポーツの日','Sports Day'],'2026-11-03':['文化の日','Culture Day'],'2026-11-23':['勤労感謝の日','Labor Thanksgiving Day'],
-        '2027-01-01':['元日','New Year’s Day'],'2027-01-11':['成人の日','Coming of Age Day'],'2027-02-11':['建国記念の日','National Foundation Day'],'2027-02-23':['天皇誕生日','Emperor’s Birthday'],'2027-03-21':['春分の日','Vernal Equinox Day'],'2027-03-22':['休日','Holiday'],'2027-04-29':['昭和の日','Showa Day'],'2027-05-03':['憲法記念日','Constitution Memorial Day'],'2027-05-04':['みどりの日','Greenery Day'],'2027-05-05':['こどもの日','Children’s Day'],'2027-07-19':['海の日','Marine Day'],'2027-08-11':['山の日','Mountain Day'],'2027-09-20':['敬老の日','Respect for the Aged Day'],'2027-09-23':['秋分の日','Autumnal Equinox Day'],'2027-10-11':['スポーツの日','Sports Day'],'2027-11-03':['文化の日','Culture Day'],'2027-11-23':['勤労感謝の日','Labor Thanksgiving Day']
+        '2027-01-01':['元日','New Year’s Day'],'2027-01-11':['成人の日','Coming of Age Day'],'2027-02-11':['建国記念の日','National Foundation Day'],'2027-02-23':['天皇誕生日','Emperor’s Birthday'],'2027-03-21':['春分の日','Vernal Equinox Day'],'2027-03-22':['休日','Holiday'],'2027-04-29':['昭和の日','Showa Day'],'2027-05-03':['憲法記念日','Constitution Memorial Day'],'2027-05-04':['みどりの日','Greenery Day'],'2027-05-05':['こどもの日','Children’s Day'],'2027-07-19':['海の日','Marine Day'],'2027-08-11':['山の日','Mountain Day'],'2027-09-20':['敬老の日','Respect for the Aged Day'],'2027-09-23':['秋分の日','Autumnal Equinox Day'],'2027-10-11':['スポーツの日','Sports Day'],'2027-11-03':['文化の日','Culture Day'],'2027-11-23':['勤労感謝の日','Labor Thanksgiving Day'],
+        // 2028: fixed dates and nth Mondays under Art. 2 and the Foundation Day
+        // ordinance. No Sunday among these 14. Await the Cabinet Office's Feb 2027
+        // list for equinoxes and any related days off. https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html
+        '2028-01-01':['元日','New Year’s Day'],
+        '2028-01-10':['成人の日','Coming of Age Day'],
+        '2028-02-11':['建国記念の日','National Foundation Day'],
+        '2028-02-23':['天皇誕生日','Emperor’s Birthday'],
+        '2028-04-29':['昭和の日','Showa Day'],
+        '2028-05-03':['憲法記念日','Constitution Memorial Day'],
+        '2028-05-04':['みどりの日','Greenery Day'],
+        '2028-05-05':['こどもの日','Children’s Day'],
+        '2028-07-17':['海の日','Marine Day'],
+        '2028-08-11':['山の日','Mountain Day'],
+        '2028-09-18':['敬老の日','Respect for the Aged Day'],
+        '2028-10-09':['スポーツの日','Sports Day'],
+        '2028-11-03':['文化の日','Culture Day'],
+        '2028-11-23':['勤労感謝の日','Labor Thanksgiving Day']
       });
       function dateKey(date){return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;}
       function holidayInfo(date){if(!date||!state.showHolidays||isUndated())return null;const item=JP_HOLIDAYS[dateKey(date)];return item?{ja:item[0],en:item[1],name:item[language==='ja'?0:1]}:null;}
@@ -2079,19 +2132,49 @@ SOFTWARE.</pre>
       function weekdayKindAtColumn(index){const day=state.weekStart==='monday'?(index+1)%7:index;return day===6?'saturday':day===0?'sunday':'weekday';}
       function dateAccentColor(date,holiday=holidayInfo(date),entries=personalEntriesFor(date)){if(!date)return null;if(holiday||hasPersonalDayOff(entries))return state.holidayColor;const kind=dayKind(date);return kind==='saturday'?state.saturdayColor:kind==='sunday'?state.sundayColor:null;}
       function weekdayAccentColor(index){const kind=weekdayKindAtColumn(index);return kind==='saturday'?state.saturdayColor:kind==='sunday'?state.sundayColor:null;}
-      function holidayRangeFullyCovered(){
-        if(isUndated()||['notes','purpose'].includes(state.refillType))return true;
-        const covered=date=>date.getUTCFullYear()>=2026&&date.getUTCFullYear()<=2027;
-        return viewItems().every(item=>{
-          if(state.refillType==='weekly')return item.days.every(covered);
-          if(state.refillType==='daily')return covered(item);
-          if(state.refillType==='yearly')return item>=2026&&item<=2027;
-          if(monthlyListLayout())return item.year>=2026&&item.year<=2027;
-          const cells=calendarCells(item.year,item.month);
-          if(!cells.filter(cell=>cell.current||state.showAdjacent).every(cell=>covered(cell.date)))return false;
-          if(currentLayout()==='monthly-spread')return [-1,1].every(delta=>{const month=shiftMonth(item.year,item.month,delta);return month.year>=2026&&month.year<=2027;});
-          return true;
-        });
+      function holidayCoverageWarning(items) {
+        // Check the years on the paper, including whole weeks and mini calendars.
+        const years = new Set(), adjacent = new Set();
+        for (const item of items) {
+          if (state.refillType === 'weekly') {
+            for (const day of item.days) years.add(day.getUTCFullYear());
+          } else if (state.refillType === 'daily') years.add(item.getUTCFullYear());
+          else if (state.refillType === 'yearly') years.add(item);
+          else {
+            years.add(item.year);
+            if (!monthlyListLayout() && state.showAdjacent) {
+              for (const cell of calendarCells(item.year, item.month)) adjacent.add(cell.date.getUTCFullYear());
+            }
+            if (currentLayout() === 'monthly-spread') {
+              for (const delta of [-1, 1]) adjacent.add(shiftMonth(item.year, item.month, delta).year);
+            }
+          }
+        }
+        const yearLabel = year => {
+          const label = language === 'ja' ? year + '年' : String(year);
+          return years.has(year) ? label : formatTemplate(t('holidayAdjacentYear'), { year: label });
+        };
+        const messages = [], printed = new Set([...years, ...adjacent]);
+        if (printed.has(2028)) messages.push(formatTemplate(t('holidayData2028'), { year: yearLabel(2028) }));
+        const missing = [...printed].filter(year => year < 2026 || year > 2028).sort((a,b) => a-b);
+        if (missing.length) {
+          const list = missing.map(yearLabel).join(language === 'ja' ? '・' : ', ');
+          messages.push(formatTemplate(t('holidayDataPartial'), { years: list }));
+        }
+        return messages.join(' ');
+      }
+
+      function renderHolidayNotices(items) {
+        const enabled = state.showHolidays && !isUndated() && !['notes','purpose'].includes(state.refillType);
+        const message = enabled ? holidayCoverageWarning(items) : '';
+        $('#holidayNameRow').hidden = !enabled;
+        const note = $('#holidayDataNote');
+        note.hidden = !enabled;
+        note.textContent = enabled ? message || t('holidayDataAvailable') : '';
+        for (const warning of [$('#previewHolidayWarning'), $('#outputHolidayWarning')]) {
+          warning.hidden = !message;
+          if (warning.textContent !== message) warning.textContent = message;
+        }
       }
       function persistSettings(){
         // Unreadable records are preserved until an explicit reset or confirmed replacement.
@@ -2371,7 +2454,7 @@ SOFTWARE.</pre>
       // page to the reverse; adjacent left/right spreads then stay facing.
       function printPageSpecs(specs=allPageSpecs()){const sequence=[...specs];if(!duplexEnabled()||!sequence.length)return sequence;if(sequence[0]?.side==='left')sequence.unshift(null);if(sequence.length%2)sequence.push(null);return sequence;}
       function printPageLabel(spec){if(!spec)return t('printBlank');const item=viewItems()[spec.itemIndex??0],period=item==null?'':navigationLabel(item);return `${period} · ${spec.pageNumber??spec.pageNo??''} · ${pageSideText(spec.side)}`;}
-      function clearGeneratedPdf({outdated=false}={}){delete pdfError.dataset.i18n;if(generatedPdf.url){URL.revokeObjectURL(generatedPdf.url);generatedPdf.url=null;}generatedPdf.blob=null;generatedPdf.signature='';generatedPdf.pageCount=0;generatedPdf.scope='full';generatedPdf.scopeLabel='';generatedPdf.filenameSuffix='';savePdfButton.disabled=true;pdfResult.hidden=true;if(outdated&&!pdfBusy){pdfError.dataset.i18n='pdfOutdated';pdfError.textContent=t('pdfOutdated');pdfError.hidden=false;}else if(!pdfBusy){pdfError.hidden=true;}}
+      function clearGeneratedPdf({outdated=false}={}){if(generatedPdf.blob)AppToast.dismiss();delete pdfError.dataset.i18n;if(generatedPdf.url){URL.revokeObjectURL(generatedPdf.url);generatedPdf.url=null;}generatedPdf.blob=null;generatedPdf.signature='';generatedPdf.pageCount=0;generatedPdf.scope='full';generatedPdf.scopeLabel='';generatedPdf.filenameSuffix='';savePdfButton.disabled=true;pdfResult.hidden=true;if(outdated&&!pdfBusy){pdfError.dataset.i18n='pdfOutdated';pdfError.textContent=t('pdfOutdated');pdfError.hidden=false;}else if(!pdfBusy){pdfError.hidden=true;}}
       // A monotonic revision rejects A -> B -> A edits during async rendering.
       // Raw applicable drafts participate even when committed preview state stays valid.
       function outputDraftSignature(){const values=[];values.push($('#printShiftFrontX').value,$('#printShiftFrontY').value);if(duplexEnabled())values.push($('#printShiftBackX').value,$('#printShiftBackY').value);if(state.printMode!=='exact')values.push($('#printMarginMm').value);if(state.sizeKey==='custom')values.push(customWidth.value,customHeight.value);if(state.ringMarginMode==='manual')values.push($('#ringMarginValue').value);if(state.refillType==='notes')values.push($('#notesCount').value);else if(state.refillType==='purpose')values.push($('#purposeCount').value);else{if(isUndated())values.push($('#undatedCount').value);else if(['weekly','daily'].includes(state.refillType)){values.push($('#'+state.refillType+'StartDate').value,$('#'+state.refillType+'EndDate').value);if(state.refillType==='daily')values.push(selectedDailyWeekdays());}else values.push(startMonthInput.value,endMonthInput.value);if(hoursActive())values.push(startHourInput.value,endHourInput.value);}const invalidRefill=activeRefillInvalidField();if(invalidRefill)values.push(invalidRefill.id,invalidRefill.value);return JSON.stringify([settingsSignature(),values]);}
@@ -2908,8 +2991,11 @@ SOFTWARE.</pre>
       }
       function beginGeneration(sizeTest = false) {
         syncPdfFreshness();
-        const job = { revision: outputRevision, signature: settingsSignature(), cancelled: false, sizeTest };
+        const origin = document.activeElement;
+        const job = { revision: outputRevision, signature: settingsSignature(), cancelled: false, sizeTest, origin,
+          scrollY: window.scrollY, originTop: origin?.getBoundingClientRect().top };
         generationJob = job;
+        AppToast.dismiss();
         clearGeneratedPdf(); pdfError.hidden = true; pdfProgress.hidden = false;
         pdfProgressBar.max = 1; pdfProgressBar.value = 0; pdfProgressText.textContent = '0 / 1';
         if (sizeTest) sizeTestBusy = true; else pdfBusy = true;
@@ -2921,6 +3007,17 @@ SOFTWARE.</pre>
         if (generationJob !== job) return;
         generationJob = null; pdfBusy = false; sizeTestBusy = false; pdfProgress.hidden = true;
         renderPrintLayout(); syncPdfFreshness(); renderWorkflowControls();
+        if (!pdfResult.hidden && window.innerWidth <= 600 && previewPresentation.mobilePage === 'outputPage') {
+          // A disabled create button loses focus. Leave users who moved elsewhere alone.
+          const trigger = generatedPdf.scope === 'current' ? $('#trialPdfButton') : generatePdfButton;
+          if (job.origin === trigger && job.scrollY === window.scrollY &&
+              (document.activeElement === document.body || document.activeElement === trigger)) {
+            // Switching between full and trial exports can move the previous result summary.
+            window.scrollBy?.({ top: savePdfButton.getBoundingClientRect().top - job.originTop, behavior: 'instant' });
+            savePdfButton.focus({ preventScroll: true });
+            savePdfButton.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+          }
+        }
       }
 
       async function createPdf({ scope = 'full' } = {}) {
@@ -2929,10 +3026,14 @@ SOFTWARE.</pre>
         if (!draftInputsValid()) { renderPrintLayout(); renderWorkflowControls(); reviewInvalidSettings(); return; }
         const plan = impositionPlan();
         if (!plan.valid) { renderPrintLayout(); return; }
-        // Capture unit, spread side and labels before the first asynchronous yield.
+        // Freeze the visible selection and its print order before the first async yield.
         const selected = scope === 'current' ? trialSelection() : { specs: allPageSpecs(), label: '', suffix: '' };
+        if (!selected?.specs.length) return;
         const outputScope = scope === 'current' ? 'current' : 'full';
-        const specs = printPageSpecs(selected.specs), expected = selected.specs.length;
+        const expected = selected.specs.length;
+        // A sheet already includes its exact slots and any blank faces. Only logical
+        // pages (including a bound opening) need fresh duplex padding and imposition.
+        const sheetFrames = selected.sheet ? [selected.sheet] : printSheetFrames(printPageSpecs(selected.specs), plan);
         const { width, height } = effectiveDimensions(), duplex = duplexEnabled(), exact = state.printMode === 'exact';
         const job = beginGeneration(), check = () => generationCheck(job);
         let done = 0;
@@ -2943,25 +3044,19 @@ SOFTWARE.</pre>
         pdfProgressBar.max = Math.max(1, expected); pdfProgressText.textContent = `0 / ${expected}`;
         try {
           const images = [];
-          if (exact) {
-            for (const [faceIndex, spec] of specs.entries()) {
+          for (const sheet of sheetFrames) {
+            for (const { specs, back } of sheet.faces) {
               check();
-              images.push(await rasterizePageSpec(spec, width, height, faceIndex % 2 ? duplexBackRotation(plan) : 0, printShiftForFace(duplex && faceIndex % 2 === 1)));
-              check(); if (spec) progress();
-              await new Promise(resolve => requestAnimationFrame(resolve)); check();
-            }
-          } else if (!duplex) {
-            for (let offset = 0; offset < specs.length; offset += plan.slots) {
-              check();
-              images.push(await rasterizeImposedSheet(specs.slice(offset, offset + plan.slots), plan, width, height, progress, placementRects(plan), 0, check, printShiftForFace()));
-              check();
-            }
-          } else {
-            for (const sheet of duplexGroups(specs, plan.slots)) {
-              check();
-              images.push(await rasterizeImposedSheet(sheet.front, plan, width, height, progress, placementRects(plan), 0, check, printShiftForFace()));
-              check();
-              images.push(await rasterizeImposedSheet(sheet.back, plan, width, height, progress, backPlacementRects(plan), duplexBackRotation(plan), check, printShiftForFace(true)));
+              const rotation = back ? duplexBackRotation(plan) : 0, shift = printShiftForFace(back);
+              if (exact) {
+                images.push(await rasterizePageSpec(specs[0], width, height, rotation, shift));
+                check();
+                if (specs[0]) progress();
+                await new Promise(resolve => requestAnimationFrame(resolve));
+              } else {
+                const rects = back ? backPlacementRects(plan) : placementRects(plan);
+                images.push(await rasterizeImposedSheet(specs, plan, width, height, progress, rects, rotation, check, shift));
+              }
               check();
             }
           }
@@ -2979,13 +3074,22 @@ SOFTWARE.</pre>
             const sheets = formatSheetCount(duplex ? images.length / 2 : images.length);
             meta = formatTemplate(t('pdfImposedMeta'), { sheets, paper: `${plan.paperLabel} ${t(plan.orientation === 'portrait' ? 'printPortrait' : 'printLandscape')}`, refills: expected, bytes: formatBytes(blob.size) });
           }
-          const readyKey = outputScope === 'current' ? 'trialReady' : 'pdfReady';
+          const trial = outputScope === 'current', readyKey = trial ? 'trialReady' : 'pdfReady';
+          const trigger = trial ? $('#trialPdfButton') : generatePdfButton;
+          trigger.after(pdfResult);
+          updateSaveAction(trial ? trialSelection() : null);
           $('#pdfResultTitle').dataset.i18n = readyKey; $('#pdfResultTitle').textContent = t(readyKey);
           pdfResultMeta.textContent = outputScope === 'current' ? `${formatTemplate(t('trialResult'), { label: selected.label })} · ${meta}` : meta;
           pdfResult.hidden = false; AppToast.show({ message: t(readyKey) });
         } catch (error) {
           clearGeneratedPdf(); showGenerationFailure(error);
         } finally { finishGeneration(job); }
+      }
+      function updateSaveAction(selection) {
+        const trial = generatedPdf.scope === 'current';
+        const previous = trial && generatedPdf.filenameSuffix !== selection?.suffix;
+        pdfResult.dataset.sameTarget = String(!previous);
+        $('#savePdfLabel').textContent = t(previous ? 'savePreviousTrial' : trial ? 'saveTrial' : 'savePdf');
       }
       function saveGeneratedPdf() {
         if (!draftInputsValid() || !generatedPdf.blob || generatedPdf.signature !== settingsSignature()) { syncPdfFreshness(); return; }
@@ -3002,6 +3106,10 @@ SOFTWARE.</pre>
         }
       });
       function showMobilePage(pageId, { focus = false } = {}) {
+        const previous = previewPresentation.mobilePage;
+        if (previous === pageId) return;
+        const mobile = window.innerWidth <= 600;
+        if (mobile) mobileScroll.set(previous, Math.max(0, window.scrollY || 0));
         previewPresentation.mobilePage = pageId;
         for (const button of $$('[data-mobile-page-target]')) {
           const active = button.dataset.mobilePageTarget === pageId;
@@ -3009,8 +3117,10 @@ SOFTWARE.</pre>
           if (active) button.setAttribute('aria-current', 'page');
           else button.removeAttribute('aria-current');
         }
-        if (window.innerWidth <= 600) {
-          window.scrollTo?.({ top: 0, behavior: 'auto' });
+        if (mobile) {
+          // Size the newly visible preview before the browser clamps the saved offset.
+          if (pageId === 'previewPage') resizePreview();
+          window.scrollTo?.({ top: mobileScroll.get(pageId) || 0, behavior: 'instant' });
           if (focus) {
             const target = mobileFocus.get(pageId), panel = $('#' + pageId);
             const applicable = target?.isConnected && panel.contains(target) && !target.disabled && target.getClientRects().length > 0;
@@ -3022,7 +3132,21 @@ SOFTWARE.</pre>
         requestAnimationFrame(resizePreview);
       }
 
-      function trialSelection() {
+      function trialSelection(entries = previewEntries()) {
+        const index = activePreviewIndex(), entry = entries[index];
+        if (!entry) return null;
+        if (previewPresentation.mode !== 'refill') {
+          const sheet = previewPresentation.mode === 'sheets';
+          const specs = entry.faces.flatMap(face => face.specs).filter(Boolean);
+          if (!specs.length) return null;
+          // A multi-up sheet interleaves units across the front and back.
+          const items = viewItems(), indexes = specs.map(spec => spec.itemIndex);
+          const first = Math.min(...indexes), last = Math.max(...indexes);
+          const range = first === last ? navigationLabel(items[first])
+            : `${navigationLabel(items[first])} – ${navigationLabel(items[last])}`;
+          return { specs, sheet: sheet ? entry : null, label: `${entry.label} · ${range}`,
+            suffix: `-trial-${sheet ? 'sheet' : 'bound'}-${index + 1}` };
+        }
         const specs = allPageSpecs().filter(spec => spec.itemIndex === state.viewIndex);
         const side = fixedSpreadLayout() ? previewPresentation.side : 'both';
         const selected = side === 'both' ? specs : specs.filter(spec => spec.side === side);
@@ -3044,7 +3168,10 @@ SOFTWARE.</pre>
           }
           return frames;
         }
-        const plan = impositionPlan();
+        return printSheetFrames(specs, impositionPlan());
+      }
+
+      function printSheetFrames(specs, plan) {
         if (!plan.valid) return [];
         const groups = duplexEnabled() ? duplexGroups(specs, plan.slots) : Array.from({ length: Math.ceil(specs.length / plan.slots) }, (_, index) => ({ front: specs.slice(index * plan.slots, (index + 1) * plan.slots) }));
         return groups.map((group, index) => ({
@@ -3152,7 +3279,11 @@ SOFTWARE.</pre>
         $('#nextPage').disabled = !entries.length || index >= entries.length - 1;
         $('#enlargePreviewButton').disabled = !entries.length;
         $('#previewNoteText').textContent = previewPresentation.mode === 'sheets' ? t('sheetsPreviewNote') : previewPresentation.mode === 'bound' ? t('boundPreviewNote') : previewNote();
-        $('#trialScopeLabel').textContent = formatTemplate(t('trialScope'), { label: trialSelection().label });
+        const selection = trialSelection(entries);
+        // Keep a completed trial downloadable while allowing a new selection to be printed.
+        if (generatedPdf.scope === 'current') updateSaveAction(selection);
+        $('#trialScopeLabel').textContent = formatTemplate(t('trialScope'), { label: selection?.label ?? '—' });
+        $('#trialPdfButton').textContent = t(previewPresentation.mode === 'sheets' ? 'trialSheet' : previewPresentation.mode === 'bound' ? 'trialBound' : 'trialPdf');
         renderPreviewContent(previewPages);
         if ($('#enlargedPreviewDialog').open) {
           renderPreviewContent($('#enlargedPreviewPages'), true);
@@ -3241,7 +3372,7 @@ SOFTWARE.</pre>
       function countText(count,unitKey){let unit=t(unitKey);if(language==='en'&&count===1)unit=unit.replace(/s$/,'');return `${count} ${unit}`;}
       function unitCountText(items){if(state.refillType==='monthly')return countText(items.length,'monthUnit');if(state.refillType==='yearly')return countText(items.length,'yearUnit');if(state.refillType==='weekly')return countText(items.length,'weekUnit');if(state.refillType==='daily')return countText(items.length,'dayUnit');return countText(items.length,'pageUnit');}
       function previewNote(){if(isUndated())return t('undatedPreviewNote');if(state.refillType==='monthly'&&currentLayout()==='monthly-spread')return t('previewNoteMonthly');if(state.refillType==='yearly'&&currentLayout()==='year-spread')return t('previewNoteYearly');if(state.refillType==='weekly'&&currentLayout()==='weekly-notes')return t('previewNoteWeekly');if(state.refillType==='purpose')return t('purposePrintHint');return t('previewNote');}
-      function render(){syncDateControls();renderRefillControls();const items=viewItems();state.viewIndex=Math.min(state.viewIndex,Math.max(0,items.length-1));applyPageStyle();const {width,height}=effectiveDimensions(),name=selectedName(),orientationLabel=state.orientation==='portrait'?t('orientationPortrait'):t('orientationLandscape');$('#selectedSizeName').textContent=name;$('#effectiveSizeText').textContent=`${formatMm(width)} × ${formatMm(height)} mm`;syncRingControls();const ringSuffix=state.ringMarginMode==='auto'?` · ${t('ringAutoSuffix')}`:'';const sideSummary=fixedSpreadLayout()?`${t('leftPageLong')} / ${t('rightPageLong')}`:`${pageSideText(state.firstPageSide)}${language==='ja'?'から':' first'}`;$('#ringMarginSummaryText').textContent=`${formatMm(effectiveRingMargin())} mm${ringSuffix} · ${sideSummary}`;$('#selectedLayoutText').textContent=layoutSummary();$('#pageCountText').textContent=countText(pageCount(),'pageUnit');$('#periodHelp').textContent=unitCountText(items);$('#previewMeta').textContent=`${name} · ${formatMm(width)} × ${formatMm(height)} mm · ${orientationLabel}`;$('#previewNoteText').textContent=previewNote();const item=items[state.viewIndex];$('#navMonthLabel').textContent=item==null?'—':navigationLabel(item);$('#navPosition').textContent=items.length?`${state.viewIndex+1} / ${items.length}`:'0 / 0';$('#prevPage').disabled=state.viewIndex<=0;$('#nextPage').disabled=!items.length||state.viewIndex>=items.length-1;const holidayNote=$('#holidayDataNote');const holidayNameRow=$('#holidayNameRow');holidayNote.hidden=!state.showHolidays||isUndated()||['notes','purpose'].includes(state.refillType);holidayNameRow.hidden=!state.showHolidays||isUndated();holidayNote.textContent=holidayRangeFullyCovered()?t('holidayDataAvailable'):t('holidayDataPartial');const fontSlider=$('#fontSizeSlider');if(fontSlider){fontSlider.value=String(fontSizeStep(state.fontSize));fontSlider.setAttribute('aria-valuetext',t(fontSizeLabelKey(state.fontSize)));}const fontCurrentLabel=$('#fontSizeCurrentLabel');if(fontCurrentLabel)fontCurrentLabel.textContent=t(fontSizeLabelKey(state.fontSize));renderPrintLayout();syncPdfFreshness();renderPreview();renderWorkflowControls();persistSettings();$('#saveSettingsButton').disabled=!draftInputsValid();$('#settingsFileStatus').textContent=settingsFileMessage?t(settingsFileMessage):'';}
+      function render(){syncDateControls();renderRefillControls();const items=viewItems();state.viewIndex=Math.min(state.viewIndex,Math.max(0,items.length-1));applyPageStyle();const {width,height}=effectiveDimensions(),name=selectedName(),orientationLabel=state.orientation==='portrait'?t('orientationPortrait'):t('orientationLandscape');$('#selectedSizeName').textContent=name;$('#effectiveSizeText').textContent=`${formatMm(width)} × ${formatMm(height)} mm`;syncRingControls();const ringSuffix=state.ringMarginMode==='auto'?` · ${t('ringAutoSuffix')}`:'';const sideSummary=fixedSpreadLayout()?`${t('leftPageLong')} / ${t('rightPageLong')}`:`${pageSideText(state.firstPageSide)}${language==='ja'?'から':' first'}`;$('#ringMarginSummaryText').textContent=`${formatMm(effectiveRingMargin())} mm${ringSuffix} · ${sideSummary}`;$('#selectedLayoutText').textContent=layoutSummary();$('#pageCountText').textContent=countText(pageCount(),'pageUnit');$('#periodHelp').textContent=unitCountText(items);$('#previewMeta').textContent=`${name} · ${formatMm(width)} × ${formatMm(height)} mm · ${orientationLabel}`;$('#previewNoteText').textContent=previewNote();const item=items[state.viewIndex];$('#navMonthLabel').textContent=item==null?'—':navigationLabel(item);$('#navPosition').textContent=items.length?`${state.viewIndex+1} / ${items.length}`:'0 / 0';$('#prevPage').disabled=state.viewIndex<=0;$('#nextPage').disabled=!items.length||state.viewIndex>=items.length-1;renderHolidayNotices(items);const fontSlider=$('#fontSizeSlider');if(fontSlider){fontSlider.value=String(fontSizeStep(state.fontSize));fontSlider.setAttribute('aria-valuetext',t(fontSizeLabelKey(state.fontSize)));}const fontCurrentLabel=$('#fontSizeCurrentLabel');if(fontCurrentLabel)fontCurrentLabel.textContent=t(fontSizeLabelKey(state.fontSize));renderPrintLayout();syncPdfFreshness();renderPreview();renderWorkflowControls();persistSettings();$('#saveSettingsButton').disabled=!draftInputsValid();$('#settingsFileStatus').textContent=settingsFileMessage?t(settingsFileMessage):'';}
       function applyLanguage(){document.documentElement.lang=language;document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.title=t(el.dataset.i18nTitle);});document.querySelectorAll('[data-i18n-aria-label]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel));});$('#languageButton').textContent=language==='ja'?'EN':'JA';$('#languageButton').setAttribute('aria-label',language==='ja'?'英語に切り替え':'Switch to Japanese');$('#languageButton').title=language==='ja'?'英語に切り替え':'Switch to Japanese';document.title=language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name;$('#brandName').textContent=language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name;render();}
 
       function showSettingsFileStatus(key){settingsFileMessage=key;$('#settingsFileStatus').textContent=key?t(key):'';}

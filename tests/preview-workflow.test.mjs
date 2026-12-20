@@ -16,6 +16,91 @@ async function select(h, id, value) {
   await h.input(id, value, 'change');
 }
 
+// With page numbers on, the last text drawn on each refill identifies its
+// original position in the full document, even when the trial skips pages.
+function pageNumber(canvas) {
+  return canvas.getContext('2d').calls.filter(call => call[0] === 'fillText').at(-1)?.[1];
+}
+
+test('a sheet trial prints the selected sheet even when the refill view still points at January', async () => {
+  const h = loadPlanner(undefined, { savedSettings: { startMonth: '2027-01', endMonth: '2027-06', showPageNumbers: true } });
+  await select(h, 'previewMode', 'sheets');
+  await select(h, 'previewJump', '4');
+  assert.match(h.get('trialScopeLabel').textContent, /Sheet 5.*May 2027/);
+  h.canvases.splice(0);
+  await h.run(() => h.app.createPdf({ scope: 'current' }));
+  assert.deepEqual(h.canvases.map(pageNumber), ['5']);
+  assert.equal(h.app.generatedPdf.pageCount, 1);
+  assert.match(h.get('pdfResultMeta').textContent, /Sheet 5.*May 2027/);
+  assert.equal(h.get('pdfResult').dataset.sameTarget, 'true');
+  assert.equal(h.get('savePdfLabel').textContent, 'Save trial PDF');
+  await select(h, 'previewJump', '5');
+  assert.equal(h.get('pdfResult').dataset.sameTarget, 'false');
+  assert.equal(h.get('savePdfLabel').textContent, 'Save previous trial');
+  assert.match(h.get('trialScopeLabel').textContent, /Sheet 6.*June 2027/);
+  h.app.saveGeneratedPdf();
+  assert.match(h.downloads.at(-1).filename, /-trial-sheet-5\.pdf$/);
+  await select(h, 'previewJump', '4');
+  assert.equal(h.get('savePdfLabel').textContent, 'Save trial PDF');
+  await select(h, 'previewMode', 'refill');
+  assert.equal(h.get('previewJump').value, '0');
+});
+
+test('A4 duplex sheet trials retain the original slots, both faces and blank padding', async () => {
+  const h = await monthlySpread();
+  h.get('showPageNumbers').checked = true;
+  await h.get('showPageNumbers').emit('change');
+  await h.radio('printMode', 'a4');
+  await select(h, 'spreadSide', 'right');
+  await select(h, 'previewMode', 'sheets');
+  for (const [index, expected] of [['0', [['2'], ['1', '3']]], ['1', [['4', '6'], ['5']]]]) {
+    await select(h, 'previewJump', index);
+    h.canvases.splice(0);
+    await h.run(() => h.app.createPdf({ scope: 'current' }));
+    assert.equal(h.app.generatedPdf.pageCount, 2);
+    const faces = h.canvases.map(canvas => canvas.getContext('2d').calls
+      .filter(call => call[0] === 'drawImage').map(call => pageNumber(call[1]))).filter(face => face.length);
+    assert.deepEqual(faces, expected);
+  }
+  assert.match(h.get('pdfResultMeta').textContent, /Sheet 2.*February.*March/);
+  h.app.saveGeneratedPdf();
+  assert.match(h.downloads.at(-1).filename, /-trial-sheet-2\.pdf$/);
+});
+
+test('bound trials keep only the visible pages with the blanks needed for binding', async () => {
+  const h = loadPlanner(undefined, { savedSettings: { startMonth: '2027-01', endMonth: '2027-04', showPageNumbers: true } });
+  await h.radio('duplexMode', 'long');
+  await select(h, 'previewMode', 'bound');
+  for (const [index, expected] of [['0', ['1', undefined]], ['1', [undefined, '2', '3', undefined]], ['2', [undefined, '4']]]) {
+    await select(h, 'previewJump', index);
+    h.canvases.splice(0);
+    await h.run(() => h.app.createPdf({ scope: 'current' }));
+    assert.deepEqual(h.canvases.map(pageNumber), expected);
+    assert.equal(h.app.generatedPdf.pageCount, expected.length);
+  }
+  assert.match(h.get('pdfResultMeta').textContent, /Spread 3.*April/);
+  h.app.saveGeneratedPdf();
+  assert.match(h.downloads.at(-1).filename, /-trial-bound-3\.pdf$/);
+});
+
+test('a bound trial ignores the hidden side filter and freezes its spread during navigation', async () => {
+  const h = await monthlySpread();
+  await select(h, 'spreadSide', 'right');
+  await select(h, 'previewMode', 'bound');
+  await select(h, 'previewJump', '1');
+  h.raster.paused = true;
+  const pending = h.app.createPdf({ scope: 'current' });
+  await h.drain();
+  await select(h, 'previewMode', 'sheets');
+  h.raster.paused = false;
+  h.raster.pending.splice(0).forEach(finish => finish());
+  await h.run(() => pending);
+  assert.equal(h.app.generatedPdf.pageCount, 4);
+  assert.match(h.get('pdfResultMeta').textContent, /Spread 2.*February/);
+  assert.match(h.get('trialScopeLabel').textContent, /Sheet 1/);
+  assert.equal(h.get('pdfResult').dataset.sameTarget, 'false');
+});
+
 test('presentation navigation preserves a generated PDF and current custom input drafts', async () => {
   const h = await monthlySpread();
   await h.run(() => h.app.createPdf());
@@ -194,6 +279,25 @@ test('trial A4 output uses full-size margin planning and duplex padding without 
   assert.equal(h.app.state.printMarginMm, 5);
 });
 
+
+test('mobile tabs restore independent scroll positions and starting an export stays in place', async () => {
+  const h = loadPlanner();
+  h.context.innerWidth = 390;
+  h.context.scrollTo = ({ top }) => { h.context.scrollY = top; };
+  h.context.scrollY = 1342;
+  await h.get('mobilePreview').click();
+  assert.equal(h.context.scrollY, 0);
+  h.context.scrollY = 60;
+  await h.get('mobileOutput').click();
+  assert.equal(h.context.scrollY, 0);
+  h.context.scrollY = 415;
+  await h.run(() => h.app.createPdf({ scope: 'current' }));
+  assert.equal(h.context.scrollY, 415);
+  for (const [tab, y] of [['mobileSettings', 1342], ['mobilePreview', 60], ['mobileOutput', 415]]) {
+    await h.get(tab).click();
+    assert.equal(h.context.scrollY, y);
+  }
+});
 
 test('mobile tabs restore the last field after native focus moves to each tab before click', async () => {
   const h = loadPlanner(); h.context.innerWidth = 393;

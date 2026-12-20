@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.2] - 2026-12-20
+
+### Fixed
+- Trial PDFs follow the current refill, print sheet or bound spread. Sheet trials preserve the front, back and blank slots. The target label and filename stay tied to the selection used for export.
+- On phones, completion messages stay clear of the bottom tabs and a ready PDF can be saved from the same spot where creation started.
+- Settings, Preview and PDF output each remember their scroll position on phones.
+
+### Added
+- Preview and PDF output show which years have missing or partial Japanese holiday data, including dates shown in adjacent months.
+- Include 14 statutory Japanese holidays for 2028. The two equinox holidays await the Cabinet Office publication scheduled for February 2027.
+
 ## [1.4.1] - 2026-12-01
 
 ### Changed

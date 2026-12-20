@@ -37,10 +37,74 @@ test('weekly selected boundary days render full weeks beyond the supported input
 });
 test('holiday notice checks weekly spillover monthly adjacent cells and spread mini calendars',async()=>{
  const h=fixture({refillType:'weekly',weeklyStartDate:'2027-12-31',weeklyEndDate:'2027-12-31',showHolidays:true});
- assert.match(h.get('holidayDataNote').textContent,/not have|unverified/i);
+ assert.match(h.get('holidayDataNote').textContent,/14 .*2028.*equinox/i);
  await h.radio('refillType','monthly');await h.input('startMonth','2026-01');await h.input('endMonth','2026-01');assert.match(h.get('holidayDataNote').textContent,/not have|unverified/i);
  h.get('showAdjacent').checked=false;await h.get('showAdjacent').emit('change');assert.match(h.get('holidayDataNote').textContent,/2026 and 2027/);
  await h.radio('layout','monthly-spread');assert.match(h.get('holidayDataNote').textContent,/not have|unverified/i);
+});
+test('2028 contains exactly the 14 statutory dates, with no estimated equinox holidays', () => {
+  const h = fixture({ showHolidays: true });
+  const holidays = {};
+  for (let day = 1; day <= 366; day++) {
+    const date = new Date(Date.UTC(2028, 0, day)), info = h.app.holidayInfo(date);
+    if (info) holidays[date.toISOString().slice(5, 10)] = info.ja;
+  }
+  assert.deepEqual(holidays, {
+    '01-01': '元日', '01-10': '成人の日', '02-11': '建国記念の日', '02-23': '天皇誕生日',
+    '04-29': '昭和の日', '05-03': '憲法記念日', '05-04': 'みどりの日', '05-05': 'こどもの日',
+    '07-17': '海の日', '08-11': '山の日', '09-18': '敬老の日', '10-09': 'スポーツの日',
+    '11-03': '文化の日', '11-23': '勤労感謝の日'
+  });
+  assert.equal(h.app.holidayInfo(new Date('2029-01-01')), null);
+});
+
+test('2028 holiday names reach the PDF and coverage messages follow the language and date mode', async () => {
+  const h = fixture({ dailyStartDate: '2028-01-10', dailyEndDate: '2028-01-10', showHolidays: true, showHolidayNames: true });
+  const warnings = ['holidayDataNote', 'previewHolidayWarning', 'outputHolidayWarning'].map(h.get);
+  for (const [pattern, name] of [[/14 .*2028.*equinox/i, 'Coming of Age Day'], [/2028年.*14日分.*春分の日・秋分の日.*未収録/, '成人の日']]) {
+    for (const el of warnings) {
+      assert.equal(el.hidden, false);
+      assert.match(el.textContent, pattern);
+    }
+    h.canvases.splice(0);
+    await h.run(() => h.app.createPdf());
+    assert.ok(h.canvases[0].getContext('2d').calls.some(call => call[0] === 'fillText' && call[1] === name));
+    await h.get('languageButton').click();
+  }
+  const hidden = () => warnings.every(el => el.hidden && !el.textContent);
+  h.get('showHolidays').checked = false;
+  await h.get('showHolidays').emit('change');
+  assert.ok(hidden());
+  h.get('showHolidays').checked = true;
+  await h.get('showHolidays').emit('change');
+  await h.radio('dateMode', 'undated');
+  assert.ok(hidden());
+  await h.radio('dateMode', 'dated');
+  assert.ok(warnings.every(el => !el.hidden));
+  for (const type of ['notes', 'purpose']) {
+    await h.radio('refillType', type);
+    assert.ok(hidden());
+  }
+});
+
+test('holiday warnings distinguish adjacent months, unavailable years and complete lists', async () => {
+  const h = fixture({ refillType: 'monthly', startMonth: '2027-12', endMonth: '2027-12', showHolidays: true, showAdjacent: true });
+  const warnings = ['previewHolidayWarning', 'outputHolidayWarning'].map(h.get);
+  for (const el of warnings) assert.match(el.textContent, /2028 \(adjacent month\)/);
+  await h.radio('layout', 'monthly-list');
+  for (const el of warnings) assert.equal(el.hidden, true);
+  await h.input('endMonth', '2028-12');
+  await h.radio('layout', 'monthly-spread');
+  for (const el of warnings) {
+    assert.match(el.textContent, /14 .*2028.*equinox.*not have.*2029 \(adjacent month\)/i);
+    assert.doesNotMatch(el.textContent, /2028 \(adjacent month\)/);
+  }
+  await h.radio('refillType', 'yearly');
+  for (const el of warnings) assert.doesNotMatch(el.textContent, /2029/);
+  await h.input('endMonth', '2030-01');
+  for (const el of warnings) assert.match(el.textContent, /2028.*2029, 2030/);
+  await h.input('endMonth', '2027-12');
+  for (const el of warnings) assert.equal(el.hidden, true);
 });
 test('empty weekday drafts retain valid saved settings and last committed preview across type changes',async()=>{
  const h=fixture({dailyWeekdays:[4]});const before=dates(h);

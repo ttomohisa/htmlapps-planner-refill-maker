@@ -34,6 +34,23 @@ async function openTab(page, mobile, button, panel) {
   if (mobile) await page.locator(button).click();
   await checkVisible(page, panel);
 }
+async function checkMobileResult(page, triggerY) {
+  await page.waitForFunction(() => {
+    const toast = document.querySelector('#appToast.show');
+    return toast && getComputedStyle(toast).opacity === '1';
+  });
+  const positions = await page.evaluate(() => {
+    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+    const toast = rect('#appToast'), save = rect('#savePdfButton'), dock = rect('#appMobileBottomBar');
+    return { top: save.top, bottom: save.bottom, dockTop: dock.top, toastTop: toast.top, toastBottom: toast.bottom,
+      focused: document.activeElement.id, unobstructed: document.elementFromPoint(save.x + save.width / 2, save.y + save.height / 2)
+        ?.closest('button')?.id === 'savePdfButton' };
+  });
+  assert.ok(Math.abs(positions.top - triggerY) <= 2, JSON.stringify({ triggerY, positions }));
+  assert.ok(positions.toastTop >= 0 && positions.toastBottom <= positions.top, JSON.stringify(positions));
+  assert.ok(positions.unobstructed && positions.bottom < positions.dockTop, JSON.stringify(positions));
+  assert.equal(positions.focused, 'savePdfButton');
+}
 async function help(page) {
   await page.locator('#helpButton').click();
   await checkVisible(page, '#helpDialog');
@@ -119,6 +136,7 @@ try {
         await checkSummary(page);
         await page.locator('.current-summary').scrollIntoViewIfNeeded();
         await page.screenshot({ path: 'browser-qa/' + label + '-settings.png' });
+        const settingsY = await page.evaluate(() => window.scrollY);
 
         await openTab(page, mobile, '#mobilePreview', '#previewPage');
         await page.locator('#enlargePreviewButton').click();
@@ -149,8 +167,19 @@ try {
         await page.locator('label[for="printExact"]').click();
         assert.equal(await page.locator('#printMarginWarning').isVisible(), false);
         await page.locator('#pdfFilename').fill('browser-qa.pdf');
+        if (mobile) {
+          await page.locator('#generatePdfButton').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const outputY = await page.evaluate(() => window.scrollY);
+          assert.ok(settingsY > 0 && outputY > 0);
+          await openTab(page, mobile, '#mobileSettings', '#settingsPage');
+          assert.equal(await page.evaluate(() => window.scrollY), settingsY);
+          await openTab(page, mobile, '#mobileOutput', '#outputPage');
+          assert.equal(await page.evaluate(() => window.scrollY), outputY);
+        }
+        const triggerY = (await page.locator('#generatePdfButton').boundingBox()).y;
         await page.locator('#generatePdfButton').click();
         await page.locator('#pdfResult').waitFor({ state: 'visible', timeout: 60000 });
+        if (mobile) await checkMobileResult(page, triggerY);
         const downloadPromise = page.waitForEvent('download');
         await page.locator('#savePdfButton').click();
         const download = await downloadPromise;
@@ -159,9 +188,21 @@ try {
         assert.match(pdf.subarray(0, 8).toString('ascii'), /^%PDF-/);
         assert.ok(pdf.length > 100);
         assert.equal(await page.locator('#pdfError').isVisible(), false);
+        if (mobile) {
+          // The previous full result is above this trigger. Replacing it must
+          // keep the trial save action in reach for keyboard and touch users.
+          const trial = page.locator('#trialPdfButton');
+          await trial.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const trialY = (await trial.boundingBox()).y;
+          await trial.press('Enter');
+          await checkVisible(page, '#savePdfButton');
+          assert.equal(await page.locator('#savePdfLabel').innerText(), 'Save trial PDF');
+          await checkMobileResult(page, trialY);
+        }
         // A settings change invalidates the previous PDF.
         await page.locator('label[for="printLetter"]').click();
         assert.equal(await page.locator('#savePdfButton').isEnabled(), false);
+        assert.equal(await page.locator('#generatePdfButton').isVisible(), true);
         assert.deepEqual(requests, [], 'Unexpected network requests');
         assert.deepEqual(errors, [], 'Browser errors');
         console.log('PASS ' + label + ' (JA/EN, help, preview, print settings, PDF, offline)');
