@@ -275,9 +275,18 @@ try {
           await openTab(page, mobile, '#mobileOutput', '#outputPage');
           assert.equal(await page.evaluate(() => window.scrollY), outputY);
         }
+        const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
+        await page.mouse.move(0, 0);
+        const primaryFill = await fill('#generatePdfButton');
+        assert.equal(await page.locator('#generatePdfButton').innerText(), 'Create full PDF');
+        assert.equal(await page.locator('#generatePdfButton svg').count(), 0);
         const triggerY = (await page.locator('#generatePdfButton').boundingBox()).y;
         await page.locator('#generatePdfButton').click();
         await page.locator('#pdfResult').waitFor({ state: 'visible', timeout: 60000 });
+        await page.mouse.move(0, 0);
+        await checkVisible(page, '#savePdfButton svg');
+        assert.equal(await fill('#savePdfButton'), primaryFill);
+        if (!mobile) assert.notEqual(await fill('#generatePdfButton'), primaryFill);
         if (mobile) await checkMobileResult(page, triggerY);
         const downloadPromise = page.waitForEvent('download');
         await page.locator('#savePdfButton').click();
@@ -304,6 +313,9 @@ try {
           await checkVisible(page, '#savePdfButton');
           assert.equal(await page.locator('#savePdfLabel').innerText(), 'Save trial PDF');
           assert.equal(await page.locator('#pdfResultTitle').innerText(), 'Trial PDF ready');
+          await page.mouse.move(0, 0);
+          assert.equal(await fill('#savePdfButton'), primaryFill);
+          assert.notEqual(await fill('#generatePdfButton'), primaryFill);
           await checkMobileResult(page, trialY);
           await page.setViewportSize(viewport);
         }
@@ -311,6 +323,8 @@ try {
         await page.locator('label[for="printLetter"]').click();
         assert.equal(await page.locator('#savePdfButton').isEnabled(), false);
         assert.equal(await page.locator('#generatePdfButton').isVisible(), true);
+        await page.mouse.move(0, 0);
+        assert.equal(await fill('#generatePdfButton'), primaryFill);
         assert.deepEqual(requests, [], 'Unexpected network requests');
         assert.deepEqual(errors, [], 'Browser errors');
         console.log('PASS ' + label + ' (JA/EN, help, preview, print settings, PDF, offline)');
