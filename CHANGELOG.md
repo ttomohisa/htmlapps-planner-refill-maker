@@ -5,11 +5,12 @@ All notable changes to this project are documented in this file.
 ## [1.4.2] - 2026-12-21
 
 ### Changed
-- Simplify the settings, preview and PDF output screens. Use fewer outlines and smaller corners, with a radio indicator, underline or check mark to show the current choice. Printed rules and dimensions stay the same.
+- Use native radio buttons for settings, a list of illustrated layouts and text actions for shortcuts. The settings screen on phones opens directly on the paper choices.
 - Hide the week-start setting on monthly lists and the starting-side setting on fixed spreads. Keep the settings when switching back.
 - Refresh the English and Japanese guides, offline download links and screenshots.
 
 ### Fixed
+- Show the rotated dimensions in the size list when Landscape is selected. The Notes list reflects the actual ruling interval for each pattern.
 - Trial PDFs follow the current refill, print sheet or bound spread. Sheet trials preserve the front, back and blank slots. The target label and filename stay tied to the selection used for export.
 - On phones, completion messages stay clear of the bottom tabs and a ready PDF can be saved from the same spot where creation started.
 - Settings, Preview and PDF output each remember their scroll position on phones.

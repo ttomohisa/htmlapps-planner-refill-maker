@@ -5,6 +5,43 @@ import { loadPlanner } from './helpers/planner-harness.mjs';
 
 const source = fs.readFileSync(new URL('../src/index.template.html', import.meta.url), 'utf8');
 
+test('paper choices show the width and height that the selected orientation will print', async () => {
+  const h = loadPlanner();
+  const size = key => h.context.document.querySelector('[data-paper-size="' + key + '"]').textContent;
+  assert.equal(size('a5'), '148 × 210 mm');
+  await h.radio('orientation', 'landscape');
+  assert.equal(size('a5'), '210 × 148 mm');
+  assert.equal(size('bible'), '170 × 95 mm');
+  await h.radio('plannerSize', 'custom');
+  await h.input('customWidth', '91.5');
+  await h.input('customHeight', '170');
+  assert.equal(size('custom'), '170 × 91.5 mm');
+  assert.equal(size('custom'), h.get('effectiveSizeText').textContent);
+  await h.radio('orientation', 'portrait');
+  assert.equal(size('custom'), '91.5 × 170 mm');
+  await h.radio('plannerSize', 'bible');
+  assert.equal(size('custom'), 'Enter dimensions');
+  assert.equal(size('bible'), h.get('effectiveSizeText').textContent);
+});
+
+test('illustrated note choices follow the spacing of each pattern in both languages', async () => {
+  const h = loadPlanner();
+  const spacing = pattern => h.context.document.querySelector('[data-ruling="' + pattern + '"]').textContent;
+  await h.radio('refillType', 'notes');
+  assert.equal(spacing('lined'), '7 mm spacing');
+  await h.input('spacingLined', '6.5');
+  await h.radio('layout', 'notes-grid');
+  await h.input('spacingGridPreset', '4', 'change');
+  assert.equal(spacing('lined'), '6.5 mm spacing');
+  assert.equal(spacing('grid'), '4 mm spacing');
+  assert.equal(spacing('dot'), '5 mm spacing');
+  await h.get('languageButton').click();
+  assert.equal(spacing('lined'), '6.5 mm 間隔');
+  assert.equal(spacing('grid'), '4 mm 間隔');
+  await h.input('spacingGridPreset', 'default', 'change');
+  assert.equal(spacing('grid'), '5 mm 間隔');
+});
+
 test('print calibration errors stay below their own input without blank reserved rows', async () => {
   assert.match(source, /\.print-shift-fields \{[^}]*align-items:start/);
   assert.match(source, /\.print-shift-fields \.text-field \{[^}]*grid-template-rows:auto auto;align-content:start/);

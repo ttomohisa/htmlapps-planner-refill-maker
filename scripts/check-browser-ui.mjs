@@ -20,29 +20,55 @@ async function checkOverflow(page, label) {
   }));
   assert.ok(widths.document <= widths.viewport + 1, label + ': horizontal overflow ' + JSON.stringify(widths));
 }
+async function checkRadioLabels(page, names) {
+  const choices = await page.locator(names.map(name => 'input[name="' + name + '"]:visible').join(','))
+    .evaluateAll(inputs => inputs.map(input => {
+      const label = input.labels[0];
+      const rect = label.getBoundingClientRect();
+      const style = getComputedStyle(label), control = getComputedStyle(input);
+      return {
+        id: input.id, name: input.name, checked: input.checked,
+        fits: rect.height >= 44 && rect.width >= 44 && label.scrollWidth <= label.clientWidth + 1,
+        plain: style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.boxShadow === 'none',
+        indicator: input.name === 'layout'
+          ? (getComputedStyle(label, '::after').content !== 'none') === input.checked
+          : control.opacity === '1' && control.appearance !== 'none' && input.offsetWidth > 0
+      };
+    }));
+  for (const name of names) {
+    assert.equal(choices.filter(item => item.name === name && item.checked).length, 1, name);
+  }
+  for (const item of choices) assert.ok(item.fits && item.plain && item.indicator, JSON.stringify(item));
+}
 async function checkPaperChoices(page) {
   // The whole row is the target, including the name and dimensions.
-  const sizes = await page.locator('.choice-card label').evaluateAll(labels => labels.map(label => {
-    const rect = label.getBoundingClientRect();
-    return rect.height >= 44 && label.scrollWidth <= label.clientWidth + 1;
-  }));
-  assert.equal(sizes.length, 7);
-  assert.ok(sizes.every(Boolean));
+  assert.equal(await page.locator('input[name="plannerSize"]:visible').count(), 7);
+  await checkRadioLabels(page, ['plannerSize', 'orientation', 'refillType', 'layout']);
   await page.locator('#sizeA5').press('ArrowRight');
   assert.ok(await page.locator('#sizeBible').isChecked());
   const focus = await page.locator('label[for="sizeBible"]').evaluate(label => ({
     active: document.activeElement === label.control,
     visible: getComputedStyle(label).outlineStyle !== 'none',
-    selected: getComputedStyle(label).backgroundColor !== getComputedStyle(document.querySelector('label[for="sizeA5"]')).backgroundColor
+    selected: getComputedStyle(label).color !== getComputedStyle(document.querySelector('label[for="sizeA5"]')).color
   }));
   assert.ok(focus.active && focus.visible && focus.selected, JSON.stringify(focus));
   await page.locator('label[for="sizeA5"] .choice-dim').click();
   assert.ok(await page.locator('#sizeA5').isChecked());
+  await page.locator('label[for="landscape"]').click();
+  assert.ok(await page.locator('#landscape').isChecked());
+  await page.locator('#landscape').press('ArrowLeft');
+  assert.ok(await page.locator('#portrait').isChecked());
+  await page.locator('label[for="layoutMonthlySpread"] .layout-description').click();
+  assert.ok(await page.locator('#layoutMonthlySpread').isChecked());
+  await checkRadioLabels(page, ['layout']);
+  await page.locator('#layoutMonthlySpread').press('ArrowLeft');
+  assert.ok(await page.locator('#layoutMonthlySingle').isChecked());
 }
 async function checkSheetDiagram(page) {
   // A5 on borderless A4 produces landscape miniatures even on narrow phones.
   await page.locator('label[for="printA4"]').click();
   await page.locator('label[for="duplexShort"]').click();
+  await checkRadioLabels(page, ['printMode', 'duplexMode']);
   await checkVisible(page, '#paperMiniBack');
   const sides = await page.locator('.paper-mini').evaluateAll(items => items.map(item => {
     const parent = item.closest('.paper-mini-wrap').getBoundingClientRect();
@@ -63,7 +89,12 @@ async function checkSummary(page) {
   assert.ok(rows.every(row => row.row > 0 && row.fits && !row.overflow), JSON.stringify(rows));
 }
 async function openTab(page, mobile, button, panel) {
-  if (mobile) await page.locator(button).click();
+  if (mobile) {
+    const tab = page.locator(button);
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-current'), 'page');
+    assert.equal(await tab.evaluate(el => getComputedStyle(el).boxShadow), 'none');
+  }
   await checkVisible(page, panel);
 }
 async function checkMobileResult(page, triggerY) {
@@ -207,6 +238,8 @@ try {
         assert.equal(await page.locator('#printMarginWarning').isVisible(), false);
         await page.locator('#pdfFilename').fill('browser-qa.pdf');
         if (mobile) {
+          // Expand the correction fields so the compact output page needs scrolling.
+          await page.locator('#printShiftDetails > summary').click();
           await page.locator('#generatePdfButton').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
           const outputY = await page.evaluate(() => window.scrollY);
           assert.ok(settingsY > 0 && outputY > 0);

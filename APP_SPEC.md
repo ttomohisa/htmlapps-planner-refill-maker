@@ -34,7 +34,7 @@ Current scope:
 
 ### v1.4.0 preview inspection and layout thumbnails
 
-- Every purpose-specific layout card uses a visually distinct inline SVG miniature of the printed paper: checkbox grid, expense ledger, reading list, or review sections. No external icons or fonts.
+- Each purpose-specific layout row has a distinct inline SVG illustration of the printed checkbox grid, expense ledger, reading list, or review sections. Use no external icons or fonts.
 - The enlarged preview has native zoom controls (minus / current percentage / plus), 100% reset and Fit to view. Default is 150%, range is 10–400%, with 25-percentage-point button increments. New windows reset to 150%; preview redraws retain the current zoom.
 - Inside the enlarged preview, Ctrl+mouse wheel (and Command+wheel on macOS trackpads) and a two-finger touch pinch zoom around the pointer/finger midpoint. Single-finger scrolling remains native; a mouse can drag the magnified preview. The ordinary wheel still scrolls.
 - Zoom changes the displayed paper boxes and the containing scroll range, not the underlying PDF scale, ring margins, generated file, current selected page, or settings backup. The same behavior applies to refill, imposed sheets, and bound previews.
@@ -75,7 +75,8 @@ Current scope:
 
 ### v1.4.2 settings and navigation
 
-- Keep the green accent and actual paper artwork. Use spacing between groups, a radio indicator for sizes, an underline for the selected segment or phone tab and a check mark on the active layout. Preserve keyboard focus indicators and 44 px targets. Editable fields and errors remain visually distinct.
+- Use native radio buttons with full, tappable labels for size, orientation, type and print settings. Show layout illustrations in a list with a check mark beside the selected layout. The current phone tab has a heavier icon and label. Keep choices on a plain background without inset lines. Preserve visible keyboard focus, 44 px targets, the green accent and the paper artwork.
+- Display each preset and the selected custom size as width × height in the current orientation. Custom inputs always store portrait dimensions. Show each note layout’s current ruling interval using the same millimetre value as the preview and PDF.
 - At 600 px and below, use a single surface with an opaque header and bottom bar. At 601–900 px, the preview scrolls with the single column. Only the wide, side-by-side layout pins the preview. A landscape print diagram fits both sides inside its column at phone widths.
 - Omit week start and adjacent dates on monthly lists. Hide the first-side selector for fixed spreads. Keep the choices when switching back.
 - Review inputs opens the relevant panel and disclosure and focuses the invalid field. A missing, reversed or overly distant end date points to the end field when the start is valid. Show weekday errors only after the daily date range is valid. Update error text when the language or active type changes without committing an invalid draft.

@@ -20,7 +20,7 @@ GitHub Pages delivers the initial HTML. After it loads, calendar generation, pre
 
 ## Features
 
-- **Settings and preview** — A bold circle marks the selected size, an underline identifies orientation and type, and a check mark indicates the layout. Invalid inputs keep the last valid preview on screen and block refill PDF creation and saving.
+- **Settings and preview** — Tap a size or orientation label to select it. Compare the illustrations and choose a layout. A check mark appears beside the selected row. Invalid inputs keep the last valid preview on screen and block refill PDF creation and saving.
 - **Planner sizes that match real paper** — A5, Bible, Mini 6, Davinci Pocket, Micro5, HB×WA5, portrait / landscape, and custom dimensions.
 - **Monthly, yearly, weekly, daily, notes and trackers** — Choose a monthly grid or list, yearly calendars, weekly blocks, weekly pages with notes, vertical weeks, daily pages, or ruled, grid and dot paper.
 - **Use-case refills** — Habit tracker (dated rows for checks), expense log (date, item, category, amount, and total), reading log (books, finish dates, thoughts), and weekly review (wins, challenges, next week, notes). Print 1–100 blank pages without entering private records.
@@ -32,7 +32,7 @@ GitHub Pages delivers the initial HTML. After it loads, calendar generation, pre
 - **Ring-side layout handling** — Automatic or manual ring margin, mirrored left/right pages, first-page side selection, and optional punch-position guides.
 - **Exact-size and imposed PDF export** — Save the refill at its physical dimensions, or place full-size refills on A4 / US Letter without scaling.
 - **Duplex and finishing options** — Single-sided / long-edge / short-edge output, crop guides, and a 0–20 mm paper-edge margin. Duplex output adds the blank faces needed to keep left/right spreads facing after binding.
-- **Inspect before printing** — Visual layout cards, refill / print-sheet / bound previews, direct navigation, enlarged preview, and a trial PDF of the current page, sheet or bound spread. The enlarged preview supports 10–400% zoom, a 100% reset, fit-to-view, Ctrl+wheel, touch pinch, and dragging to pan. Tab to the enlarged paper to scroll with the arrow keys. Phone tabs keep Settings, Preview, and PDF output close at hand.
+- **Inspect before printing** — Preview individual refills, print sheets or bound spreads and create a trial PDF of the current selection. The enlarged preview supports 10–400% zoom, a 100% reset, fit-to-view, Ctrl+wheel, touch pinch, and dragging to pan. Tab to the enlarged paper to scroll with the arrow keys. Phone tabs switch between Settings, Preview, and PDF output.
 - **Print-size test PDF** — Includes a 100 mm reference line, 50 × 50 mm box, and duplex alignment references. PDF generation can be cancelled.
 - **Print-position calibration** — Adjust front horizontal/vertical and additional back horizontal/vertical offsets (-10 to +10 mm, 0.1 mm steps). The adjustment moves PDF artwork and crop guides together and is visible in the print-sheet preview. The size-test refill outline and duplex registration markers also use the offsets. A warning appears if artwork extends beyond the paper.
 - **Local single-HTML operation** — Japanese / English UI, desktop / smartphone layout, local settings persistence, and no runtime API/CDN requests.
@@ -43,7 +43,7 @@ GitHub Pages delivers the initial HTML. After it loads, calendar generation, pre
 Open **Page details** to show or hide the daily time grid, checklist, and notes, and adjust headings and checklist rows. Choose the extra block on weekly block pages or the ruling on the weekly notes page.
 
 - **Vertical weeks** come in one-page and facing-page layouts, with equal or wider weekday columns, 60- or 30-minute divisions, an untimed layout, and an optional notes or checklist footer.
-- **Ruling spacing** can be set separately for ruled, grid, and dot paper from 3 to 12 mm in 0.5 mm steps. It also applies to notes sections using that pattern.
+- **Ruling spacing** can be set separately for ruled, grid, and dot paper from 3 to 12 mm in 0.5 mm steps. The Notes list shows the current spacing for each pattern. Notes sections using the same pattern share that spacing.
 - **Monthly lists** use one row per day and up to four named writing columns. The spread aligns date rows across both pages. Undated lists print numbers 1–31.
 - **Personal days off and events** can repeat weekly or yearly, or apply to a specific date. Yearly pages use marks, and compact layouts may shorten names. Settings JSON includes these entries and the app can still read earlier settings files.
 
@@ -63,7 +63,7 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 
 ## Usage
 
-1. Choose the physical planner size and portrait / landscape orientation.
+1. In **Paper & layout**, choose your planner size and orientation. For **Custom**, enter the width and height in portrait orientation. Select **Landscape** to see the rotated dimensions in the size list.
 2. Select Monthly, Yearly, Weekly, Daily, Notes, or Trackers, then choose its layout.
 3. Set a month range for Monthly / Yearly or a start and end date for Weekly / Daily. Weekly output includes each complete week touching the range. Daily can include all days, weekdays, or your selected weekdays. For Monthly / Weekly / Daily, choose Undated and a unit count when you want blank dates. Notes and Trackers each have an independent 1–100 page count. Weekly Vertical and Daily also let you set the time range.
 4. Choose Monday or Sunday as the week start for monthly grids, yearly calendars and weekly layouts. Dated monthly grids can also show adjacent-month dates in empty cells.

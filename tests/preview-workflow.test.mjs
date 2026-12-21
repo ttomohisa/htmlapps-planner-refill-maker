@@ -22,6 +22,18 @@ function pageNumber(canvas) {
   return canvas.getContext('2d').calls.filter(call => call[0] === 'fillText').at(-1)?.[1];
 }
 
+test('trial labels name a side only for spreads and keep single-page targets concise', async () => {
+  const h = loadPlanner(undefined, { savedSettings: { startMonth: '2027-01', endMonth: '2027-06' } });
+  const label = () => h.get('trialScopeLabel').textContent;
+  assert.equal(label(), 'Trial selection: January 2027');
+  await h.radio('layout', 'monthly-spread');
+  assert.match(label(), /January 2027.*Both pages$/);
+  await h.radio('refillType', 'notes');
+  assert.equal(label(), 'Trial selection: Notes 1');
+  await h.get('languageButton').click();
+  assert.equal(label(), '試し刷り対象: メモ 1');
+});
+
 test('a sheet trial prints the selected sheet even when the refill view still points at January', async () => {
   const h = loadPlanner(undefined, { savedSettings: { startMonth: '2027-01', endMonth: '2027-06', showPageNumbers: true } });
   await select(h, 'previewMode', 'sheets');
