@@ -2,12 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
-## [1.4.2] - 2026-12-20
+## [1.4.2] - 2026-12-21
+
+### Changed
+- Simplify the settings, preview and PDF output screens. Use fewer outlines and smaller corners, with a radio indicator, underline or check mark to show the current choice. Printed rules and dimensions stay the same.
+- Hide the week-start setting on monthly lists and the starting-side setting on fixed spreads. Keep the settings when switching back.
+- Refresh the English and Japanese guides, offline download links and screenshots.
 
 ### Fixed
 - Trial PDFs follow the current refill, print sheet or bound spread. Sheet trials preserve the front, back and blank slots. The target label and filename stay tied to the selection used for export.
 - On phones, completion messages stay clear of the bottom tabs and a ready PDF can be saved from the same spot where creation started.
 - Settings, Preview and PDF output each remember their scroll position on phones.
+- Keep both sides of landscape print diagrams visible on narrow phones and keep text from showing through the bottom tabs.
+- Keep paper previews legible on short screens and remove the setup hint from the Bound selector when duplex is already enabled.
+- Allow keyboard users to focus the enlarged paper with Tab and scroll with the arrow keys.
+- Review inputs focuses an invalid end date or month when the start is valid. Date and weekday messages follow the current layout and language.
+- Fix singular page, face and weekday counts and outdated note spacing guidance in English.
 
 ### Added
 - Preview and PDF output show which years have missing or partial Japanese holiday data, including dates shown in adjacent months.

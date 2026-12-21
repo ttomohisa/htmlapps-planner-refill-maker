@@ -214,6 +214,7 @@ test('sheet backs use physical PDF rotation while bound spreads show readable fa
   assert.match(texts(h.get('previewPages')), /Jan/);
   assert.ok(h.canvases.some(canvas => canvas.getContext('2d').calls.some(call => call[0] === 'rotate' && call[1] === Math.PI)));
   h.canvases.splice(0); await select(h, 'previewMode', 'bound');
+  assert.equal(h.get('previewBoundOption').textContent, 'Bound', 'enabled options omit the duplex setup hint');
   const labels = texts(h.get('previewPages'));
   assert.match(labels, /left/i); assert.match(labels, /right/i); assert.match(labels, /Jan/);
   assert.equal(h.canvases.some(canvas => canvas.getContext('2d').calls.some(call => call[0] === 'rotate' && call[1] === Math.PI)), false);
@@ -239,6 +240,68 @@ test('margin presets repair invalid drafts while Custom preserves the typed valu
   await h.get('mobileOutput').click(); await h.get('reviewSettingsButton').click();
   assert.equal(h.get('mobileSettings').attributes['aria-current'], 'page', 'hidden settings errors are reachable from output');
   assert.equal(h.context.document.activeElement, h.get('customWidth'));
+});
+
+test('review focuses the invalid range endpoint and only reports errors for the current dates', async () => {
+  const h = loadPlanner();
+  for (const type of ['monthly', 'yearly', 'weekly', 'daily']) {
+    await h.radio('refillType', type);
+    const monthly = ['monthly', 'yearly'].includes(type);
+    const start = monthly ? 'startMonth' : type + 'StartDate';
+    const end = monthly ? 'endMonth' : type + 'EndDate';
+    const error = h.get(monthly ? 'dateRangeError' : 'dayRangeError');
+    const previous = h.get(end).value;
+    await h.input(end, '');
+    assert.equal(h.get('trialPdfButton').disabled, true);
+    await h.get('mobileOutput').click();
+    await h.get('reviewSettingsButton').click();
+    assert.equal(h.context.document.activeElement.id, end);
+    assert.match(error.textContent, /1900/);
+    assert.equal(h.get('dailyWeekdaysError').textContent, '');
+    await h.input(end, previous);
+    assert.equal(error.textContent, '');
+    assert.equal(h.get('trialPdfButton').disabled, false);
+    const first = h.get(start).value;
+    await h.input(start, '');
+    await h.get('reviewSettingsButton').click();
+    assert.equal(h.context.document.activeElement.id, start);
+    await h.input(start, first);
+  }
+});
+
+test('a bad daily range cannot leave an error on valid weekly dates or overwrite the last preview', async () => {
+  const h = loadPlanner();
+  await h.radio('refillType', 'daily');
+  const last = h.app.state.dailyEndDate;
+  await h.input('dailyEndDate', '1900-01-01');
+  assert.equal(h.app.state.dailyEndDate, last);
+  assert.match(h.get('dayRangeError').textContent, /60 calendar months/);
+  await h.radio('refillType', 'weekly');
+  assert.equal(h.get('dayRangeError').textContent, '');
+  assert.equal(h.get('generatePdfButton').disabled, false);
+  await h.get('languageButton').click();
+  await h.radio('refillType', 'daily');
+  assert.equal(h.get('dailyEndDate').value, '1900-01-01');
+  assert.match(h.get('dayRangeError').textContent, /開始日/);
+  await h.get('reviewSettingsButton').click();
+  assert.equal(h.context.document.activeElement.id, 'dailyEndDate');
+});
+
+test('language changes translate errors without submitting invalid dimensions or reviving resolved errors', async () => {
+  const h = loadPlanner();
+  await h.radio('plannerSize', 'custom');
+  const previous = h.get('customWidth').value;
+  await h.input('customWidth', '');
+  const error = h.get('widthError');
+  assert.match(error.textContent, /40/);
+  await h.get('languageButton').click();
+  assert.match(error.textContent, /入力/);
+  assert.equal(h.get('customWidth').value, '');
+  assert.equal(h.get('generatePdfButton').disabled, true);
+  await h.input('customWidth', previous);
+  await h.get('languageButton').click();
+  assert.equal(error.textContent, '');
+  assert.equal(h.get('generatePdfButton').disabled, false);
 });
 
 test('enlarged preview renders canvases and restores trigger focus on dismissal', async () => {
@@ -355,5 +418,14 @@ test('preview fits controls, paper and note above the viewport edge or mobile do
     assert.ok(parseFloat(stage.style.height) < portraitHeight, 'wide paper does not leave a portrait-height empty stage');
     const holder = h.get('previewPages').querySelector('.sheet-holder');
     assert.ok(parseFloat(holder.style.height) < parseFloat(stage.style.height));
+
+    if (mobile) {
+      // Leave room for physical paper even when the controls exhaust the viewport.
+      h.context.innerHeight = 568;
+      await h.radio('orientation', 'portrait');
+      await select(h, 'previewMode', 'bound');
+      const image = h.get('previewPages').querySelector('.print-face-image');
+      assert.ok(parseFloat(image.style.height) >= 150);
+    }
   }
 });

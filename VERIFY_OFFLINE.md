@@ -1,25 +1,33 @@
 # Offline Verification
 
 1. Run `build-standalone.bat`.
-2. Open `dist/index.html` and `dist/index.self-extract.html` directly.
+2. Open `planner-refill-maker.html`, `dist/index.html` and `dist/index.self-extract.html` directly. For release downloads, open the corresponding versioned HTML files.
 3. Open browser developer tools and clear the Network panel.
 4. Enable offline mode or disconnect the device.
 5. Reload the local HTML.
-6. Exercise every core input, editing, preview, worker, and export flow.
+6. Exercise the refill, sheet and bound previews, trial output, settings import and full PDF export.
 7. Confirm there is no failed external resource request and no console error.
 8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
-9. If the app can replace its primary input while processing, change the input mid-process and confirm no stale result from the old input appears.
+9. Change an active setting during PDF generation and confirm that the old PDF cannot be saved.
 10. Confirm output files still open correctly.
 
 For GitHub Pages, one initial request downloads the HTML. Clear the Network panel after the page has loaded, then test the complete app flow.
 
+
+## Settings, navigation and printing
+
+1. At 320–414 px, switch among Settings, Preview and PDF output and confirm each restores its position. Verify that keyboard focus is visible and that the dock is opaque.
+2. At 768 px, scroll to the settings below the preview. Select a different layout and verify that no preview overlay intercepts it.
+3. Clear the end date on a daily page. Review inputs should reveal that field without a weekday warning. Check both languages, switch to Weekly and back, then enter a valid date.
+4. Choose A5 portrait, A4 output, 0 mm margin and short-edge duplex. Check both landscape diagrams, download a sheet trial and compare the front and back with the same sheet in the full PDF.
+5. Enable Japanese holidays and inspect 2027, 2028 and 2029. Expect complete, partial and missing coverage respectively. Check adjacent dates separately. Confirm that undated pages omit the notice.
 
 ## Modal scrolling
 
 Repeat in Japanese and English on desktop, a 393 px wide phone viewport, and a 393 × 252 px short viewport for both release variants:
 
 1. Open Help, note the document scroll position, and wheel outside the dialog. The background must not move.
-2. Scroll inside Help to its final offline note. Its Close button stays reachable. Check Close, Escape, backdrop dismissal, and repeated opening.
+2. Expand About and the full MIT license. Scroll to the last line and verify that Close stays reachable. Check Close, Escape, backdrop dismissal and repeated opening.
 3. Under Appearance, open Reset settings and repeat the outside-wheel check. Scroll internally until Cancel and the confirmation action are reachable. Use Cancel, Close, Escape, and the backdrop without changing settings.
 4. Check that focus returns to the trigger and ordinary page scrolling resumes after dismissal. Repeat while the page is already scrolled down.
 5. A validated settings-file replacement uses the same confirmation shell; verify its longer summary remains fully reachable and cancellation preserves the current setup and PDF.
@@ -29,9 +37,10 @@ The Node modal contracts verify source structure and unchanged runtime scope. Th
 ## Self-extracting variant
 
 Open `dist/index.html` first and confirm that the browser favicon and upper-left application brand icon use the same artwork from `assets/favicon.svg`. Then open `dist/index.self-extract.html` directly, confirm that the loading screen text is readable, the same favicon as `dist/index.html` is visible, and the loading screen disappears. Repeat the same offline checks and verify that the browser console contains no decompression or CSP errors. `scripts/verify-self-extract.ps1` also enforces an ASCII-only loader and byte-for-byte restoration of the readable HTML.
+
 ## Optional WebRTC QR pairing component
 
-The starter does not enable WebRTC by default. If the application copies `components/webrtc-qr-pairing.html`, verify the connection behavior separately in addition to the normal no-CDN/API checks:
+Planner Refill Maker does not use WebRTC. The following checks apply only to a separate integration of the repository’s optional pairing component.
 
 1. Confirm `RTCPeerConnection` is created with `iceServers: []`.
 2. Confirm no signaling server, STUN, TURN, WebSocket, fetch/XHR API, or runtime CDN was added.

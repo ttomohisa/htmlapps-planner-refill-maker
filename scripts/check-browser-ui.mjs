@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const config = JSON.parse(await fs.readFile('app.config.json', 'utf8'));
 const license = (await fs.readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n').trim();
 const entries = ['planner-refill-maker.html', 'dist/index.html', 'dist/index.self-extract.html'];
-const viewports = [{ width: 360, height: 780 }, { width: 1280, height: 900 }];
+const viewports = [{ width: 360, height: 780 }, { width: 768, height: 980 }, { width: 1280, height: 900 }];
 const browser = await chromium.launch({ headless: true });
 await fs.mkdir('browser-qa', { recursive: true });
 
@@ -19,6 +19,38 @@ async function checkOverflow(page, label) {
     document: document.documentElement.scrollWidth, viewport: window.innerWidth
   }));
   assert.ok(widths.document <= widths.viewport + 1, label + ': horizontal overflow ' + JSON.stringify(widths));
+}
+async function checkPaperChoices(page) {
+  // The whole row is the target, including the name and dimensions.
+  const sizes = await page.locator('.choice-card label').evaluateAll(labels => labels.map(label => {
+    const rect = label.getBoundingClientRect();
+    return rect.height >= 44 && label.scrollWidth <= label.clientWidth + 1;
+  }));
+  assert.equal(sizes.length, 7);
+  assert.ok(sizes.every(Boolean));
+  await page.locator('#sizeA5').press('ArrowRight');
+  assert.ok(await page.locator('#sizeBible').isChecked());
+  const focus = await page.locator('label[for="sizeBible"]').evaluate(label => ({
+    active: document.activeElement === label.control,
+    visible: getComputedStyle(label).outlineStyle !== 'none',
+    selected: getComputedStyle(label).backgroundColor !== getComputedStyle(document.querySelector('label[for="sizeA5"]')).backgroundColor
+  }));
+  assert.ok(focus.active && focus.visible && focus.selected, JSON.stringify(focus));
+  await page.locator('label[for="sizeA5"] .choice-dim').click();
+  assert.ok(await page.locator('#sizeA5').isChecked());
+}
+async function checkSheetDiagram(page) {
+  // A5 on borderless A4 produces landscape miniatures even on narrow phones.
+  await page.locator('label[for="printA4"]').click();
+  await page.locator('label[for="duplexShort"]').click();
+  await checkVisible(page, '#paperMiniBack');
+  const sides = await page.locator('.paper-mini').evaluateAll(items => items.map(item => {
+    const parent = item.closest('.paper-mini-wrap').getBoundingClientRect();
+    const paper = item.getBoundingClientRect();
+    return paper.width > paper.height && paper.height > 0 &&
+      paper.left >= parent.left && paper.right <= parent.right;
+  }));
+  assert.deepEqual(sides, [true, true]);
 }
 async function checkSummary(page) {
   const rows = await page.locator('.current-summary .summary-item').evaluateAll(items => items.map(item => {
@@ -116,6 +148,7 @@ try {
           assert.equal(await page.locator('#previewPage').isVisible(), false);
         }
         await checkOverflow(page, label + ' Japanese settings');
+        await checkPaperChoices(page);
         await checkSummary(page);
         await help(page);
 
@@ -141,12 +174,18 @@ try {
         await openTab(page, mobile, '#mobilePreview', '#previewPage');
         await page.locator('#enlargePreviewButton').click();
         await checkVisible(page, '#enlargedPreviewDialog');
+        await page.locator('#enlargedZoomFit').press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'enlargedPreviewViewport');
+        await page.locator('#enlargedPreviewViewport').evaluate(el => { el.scrollTop = 0; });
+        await page.keyboard.press('ArrowDown');
+        await page.waitForFunction(() => document.querySelector('#enlargedPreviewViewport').scrollTop > 0);
         await page.locator('#closeEnlargedPreview').click();
         await page.locator('#enlargedPreviewDialog').waitFor({ state: 'hidden' });
 
         await openTab(page, mobile, '#mobileOutput', '#outputPage');
+        assert.equal(await page.locator('#outputPage [data-i18n="pdfExportTitle"]').count(), 1);
+        await checkSheetDiagram(page);
         await page.locator('label[for="printLetter"]').click();
-        await page.locator('label[for="duplexShort"]').click();
         await checkVisible(page, '#duplexNote');
         await checkVisible(page, '#printMarginWarning');
         assert.match(await page.locator('#duplexNote').innerText(), /same flip edge/);

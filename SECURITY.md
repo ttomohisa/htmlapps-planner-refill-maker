@@ -18,9 +18,9 @@ Include:
 
 ## Trust model
 
-The default template is a static browser application with no backend. Its primary protections are:
+Planner Refill Maker is a static browser application with no backend.
 
-- No ordinary runtime CDN/API connection (`connect-src 'none'`). Optional peer-to-peer WebRTC must be explicit in the product specification and must not introduce hidden signaling/STUN/TURN services.
+- The standalone app uses `connect-src 'none'`, with no runtime API, CDN or peer-to-peer connection.
 - Explicitly pinned and embedded third-party files.
 - Committed `dependencies.lock.json` tarball SHA-256 values verified before embedding.
 - SHA-256 records in the generated dependency manifest.
@@ -33,7 +33,7 @@ If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as 
 
 ## Input files
 
-Applications created from this template may parse untrusted local files. Implementations should:
+The app accepts a local settings file. Changes to file handling should follow these rules.
 
 - Validate type, size, and structure before expensive processing.
 - Avoid unbounded allocation or recursion.
@@ -48,7 +48,7 @@ Planner Refill Maker accepts only local, user-selected settings JSON up to 64 Ki
 
 The same decoder validates legacy browser storage, allowing missing known settings to use defaults. Derived base dimensions are ignored and recomputed from the built-in named preset or validated Custom dimensions. Invalid records are preserved without an initial autosave overwrite; recovery requires a confirmed import/reset. Storage failures remain visible. Import confirmation does not include or execute arbitrary file metadata, and stale asynchronous work is discarded.
 
-Settings downloads contain configuration only, without PDF bytes, Blob URLs, runtime state, or language preference. Files are not uploaded or fetched. The existing `connect-src 'none'` policy and no-runtime-dependency boundary are unchanged.
+Settings downloads include personal days off, event names and custom labels. They exclude PDF bytes, Blob URLs, runtime state, the output filename and language preference. The app processes these files locally. Review saved settings before sharing a file.
 
 ## Dependency review
 

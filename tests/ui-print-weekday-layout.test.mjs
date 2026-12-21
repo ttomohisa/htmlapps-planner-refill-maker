@@ -76,8 +76,36 @@ test('print notes are plain text, and the live settings summary uses five label/
   for (const id of ['selectedSizeName','effectiveSizeText','ringMarginSummaryText','selectedLayoutText','pageCountText','printOutputSummaryText']) {
     assert.ok(summary.includes(`id="${id}"`), id);
   }
-  assert.match(source, /\.summary-item\+\.summary-item \{ border-top:1px solid var\(--line\); \}/);
+  assert.doesNotMatch(source, /\.summary-item\s*\+\s*\.summary-item\s*\{[^}]*border-top/);
   assert.doesNotMatch(source, /\.summary-item\s*\{[^}]*background/);
+});
+
+test('single-day and one-page summaries use the correct units in both languages', async () => {
+  const h = loadPlanner(undefined, { savedSettings: {
+    refillType: 'daily', dailyStartDate: '2026-11-09', dailyEndDate: '2026-11-09', dailyWeekdays: [1]
+  } });
+  assert.equal(h.get('dailyWeekdayCount').textContent, '1 day selected');
+  assert.match(h.get('printOutputSummaryText').textContent, /1 content page · 1 PDF face$/);
+  await h.get('languageButton').click();
+  assert.equal(h.get('dailyWeekdayCount').textContent, '1日選択中');
+  assert.match(h.get('printOutputSummaryText').textContent, /内容1ページ · PDF 1面$/);
+});
+
+test('only layouts with a weekday grid or flexible first page offer the respective settings', async () => {
+  const h = loadPlanner();
+  await h.radio('weekStart', 'sunday');
+  await h.radio('firstPageSide', 'left');
+  for (const [layout, noWeekStart, fixed] of [
+    ['monthly-list', true, false], ['monthly-list-spread', true, true],
+    ['monthly-spread', false, true], ['monthly-single', false, false]
+  ]) {
+    await h.radio('layout', layout);
+    assert.equal(h.get('weekStartSettingGroup').hidden, noWeekStart, layout);
+    assert.equal(h.get('adjacentRow').hidden, noWeekStart, layout);
+    assert.equal(h.get('firstPageGroup').hidden, fixed, layout);
+  }
+  assert.equal(h.get('weekSunday').checked, true);
+  assert.equal(h.get('firstPageLeft').checked, true);
 });
 
 for (const language of ['ja','en']) {
