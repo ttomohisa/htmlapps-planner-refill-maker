@@ -4,11 +4,12 @@ import vm from 'node:vm';
 // A small DOM/Canvas adapter: the production script, event handlers, validators,
 // page calculations, and PDF writer all run unchanged. Canvas calls are recorded
 // because Node has no browser renderer; browser QA covers the actual raster output.
-export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.template.html', { savedSettings, savedRaw, storageFailures = {}, language = 'en' } = {}) {
+export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.template.html', { savedSettings, savedRaw, storageFailures = {}, language = 'en', savedLanguage } = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const elements = [], downloads = [], revoked = [], errors = [], frames = [], canvases = [];
   const raster = { paused: false, pending: [] };
   const storage = new Map(), storageCalls = [];
+  if (savedLanguage !== undefined) storage.set('planner-refill-maker:language', savedLanguage);
   if (savedRaw !== undefined || savedSettings !== undefined) storage.set('planner-refill-maker:settings:v1', savedRaw ?? JSON.stringify(savedSettings));
   const windowListeners = {}, documentListeners = {};
   class Element {

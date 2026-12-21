@@ -5,8 +5,8 @@
 3. Open browser developer tools and clear the Network panel.
 4. Enable offline mode or disconnect the device.
 5. Reload the local HTML.
-6. Exercise the refill, sheet and bound previews, trial output, settings import and full PDF export.
-7. Confirm there is no failed external resource request and no console error.
+6. On desktop, check the shield label in both languages (`完全ローカル処理` and `Fully local processing`). On phones, check the offline instructions in Help. Exercise the refill, sheet and bound previews, trial output, settings import and full PDF export.
+7. Confirm the app initiates no external requests after loading and produces no console errors.
 8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
 9. Change an active setting during PDF generation and confirm that the old PDF cannot be saved.
 10. Confirm output files still open correctly.
@@ -23,6 +23,9 @@ For GitHub Pages, one initial request downloads the HTML. Clear the Network pane
 5. Enable Japanese holidays and inspect 2027, 2028 and 2029. Expect complete, partial and missing coverage respectively. Check adjacent dates separately. Confirm that undated pages omit the notice.
 6. At 360 × 740 and 600 × 960 px, create a full PDF, then a trial. Each save button should replace its create button in the same position. Check the result below both actions. Change the trial target in Preview and confirm that the previous trial remains clearly identified.
 7. Save a PDF, navigate to another page in the same tab and go back. If the browser restores the ready result from its back/forward cache, save again and compare the downloads. A fresh page load does not retain generated PDFs.
+8. Add a personal date, export settings and select a later print sheet. Load the same file and cancel. The sheet selection should stay put. Confirm the import next time and check that the first refill is selected. Delete the imported date and reload to verify the removal.
+9. With a full or trial PDF ready, save the print-size test. Save the original PDF again and compare it with the first download. Confirm that a changed output setting still invalidates it.
+10. For single-sided A5 notes on A4 at 0 mm margin, move the artwork 2 mm right. Expect no correction warning for one page and a warning for two pages. For one exact-size page starting on the right with duplex enabled, a back-only correction should not warn about the blank back.
 
 ## Modal scrolling
 

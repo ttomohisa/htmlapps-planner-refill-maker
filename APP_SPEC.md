@@ -67,7 +67,7 @@ Current scope:
 - Apply the front correction to every generated single-sided or duplex front output face, after physical imposition or exact-size rendering. Apply front plus back correction to duplex back faces, after existing back mirroring and any 180-degree rotation. Positive values move output to the PDF's right or bottom; no printer-specific physical-edge auto-detection is assumed.
 - Translate the artwork and crop marks together without changing its physical dimensions, slot count, duplex pairing, or ring-side layout. The print-sheet preview uses the same correction. Bound/cut refill preview remains unchanged because its content relative to the cut edges does not change.
 - Apply the front offset to the size-test refill outline and front duplex alignment targets, and front+back to the duplex back target. Leave the 100 mm size reference unshifted.
-- Show a warning when any occupied placement at the configured offsets would cross the PDF paper boundary. Exact-size paper is also subject to clipping. Users should print at 100% scale and check actual results; this is not automatic physical printer calibration.
+- Show a warning when any occupied placement at the configured offsets would cross the PDF paper boundary. Include mirrored backs and all occupied sheets. Ignore unused slots and leading or trailing blank faces. Exact-size paper is also subject to clipping. Users should print at 100% scale and check actual results; this is not automatic physical printer calibration.
 - Empty or out-of-range active correction drafts block PDF and size-test creation, prevent saving old output, and are focused in the Output tab. A back-only invalid draft does not block single-sided output. Leaving a numeric field normalizes it to a tenth within the allowed bounds.
 - Correction inputs stay top-aligned across columns. Empty error messages occupy no space; invalid values show a wrapped message immediately beneath their own input without shifting the other input. Invalid inputs receive aria-invalid. The inline range note remains brief: ±10 mm for each correction, in 0.1 mm steps.
 - Daily weekday controls separate quick select actions from the seven individual weekday checkboxes. Quick actions reflect whether exactly all seven or exactly Monday–Friday are selected via aria-pressed; a custom subset leaves both unpressed. The current day count is exposed in Japanese and English.
@@ -253,7 +253,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Maximum selected month range: 60 months.
 - End must be equal to or later than start. Weekly and daily keep separate day ranges; Monthly/Yearly retain month controls. Shortcuts use the user's local current date, then calculations use UTC date-only values.
 - Date-only calendar calculations use UTC constructors/getters to avoid timezone/DST shifts.
-- Leap years and cross-year ranges must render correctly.
+- Leap years and cross-year ranges must render correctly. Include the year in daily navigation and trial labels when the selected period spans years.
 - The preview index is reset/clamped safely after range or refill-type changes.
 - An empty daily weekday selection or a range with no included days blocks output with visible guidance.
 - Undated Monthly/Weekly/Daily uses 1–100 units, preserving headings, time labels, ruling, and blank date fields. Spread units produce two content pages. No placeholder calendar dates, holiday names/colors, mini calendars, or week numbers may leak into preview/PDF/title/filename. Yearly and Notes ignore inactive date-mode fields.
@@ -281,8 +281,8 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - The app never reduces refill dimensions to force a fit. If neither paper orientation can contain one refill page, print-sheet output is blocked with an inline message.
 - Optional crop guides draw the exact outer rectangle of each refill plus short corner extensions where available.
 - The print-layout preview shows paper orientation, columns × rows, pages per sheet, and resulting sheet count.
-- Print-size test PDF uses A4 by default and US Letter when Letter output is selected. It contains a 100 mm line and 50 × 50 mm box plus a full-size refill outline when it fits. Duplex tests provide front/back alignment references and matching flip-edge instructions.
-- All print PDFs include guidance to print at 100% / Actual size and avoid Fit to page.
+- Print-size test PDF uses A4 by default and US Letter when Letter output is selected. It contains a 100 mm line and 50 × 50 mm box plus a full-size refill outline when it fits. Duplex tests provide front/back alignment references and matching flip-edge instructions. An exact-size test uses A4 with no hidden printer margin. Saving a test leaves a valid full or trial PDF available for download.
+- Help and the PDF output instructions explain how to print at 100% / Actual size and avoid Fit to page.
 - Crop guides stay within the paper bounds. Nonzero margins can reduce slot counts without shrinking refills: A5 on A4 has two slots at 0 mm and one at 5 mm.
 - Duplex output mirrors back-side slots according to long-edge / short-edge flip and consumes the same padded print sequence as exact output and previews.
 
@@ -362,7 +362,7 @@ These record the original release. Current behavior and coverage are specified i
 - Text size can switch among Small / Standard / Large / X-Large / Max in preview and PDF output.
 - Ruling can switch between Light / Standard in preview and PDF output.
 - Optional physical page numbers appear in sequential order in preview and exported logical pages.
-- Optional week numbers appear on weekly headings using the selected week-start convention.
+- Optional week numbers follow the selected week start. The week containing January 1 is W1 of the new year, including when it begins in December. Weekly headings spanning New Year show both years.
 - Appearance controls live in a secondary collapsible `見た目 / Appearance` section and do not interrupt the primary size → layout → content → print flow. Settings continue to persist locally within that section.
 - Settings automatically restore from local browser storage after reload, including nested layout choices.
 - Reset settings asks for confirmation, replaces saved planner settings with defaults, and restores the language-appropriate default holiday state.
@@ -431,9 +431,10 @@ These record the original release. Current behavior and coverage are specified i
 - Files exclude language preference, filename, derived base geometry, navigation position, runtime flags, Blob URLs, and PDF contents. Extra unrecognized fields are ignored and never spread into state.
 - Maximum selected size: **64 KiB**, checked before reading and again against UTF-8 text size. Unsupported app/version, malformed JSON, wrong types/enums, missing fields, invalid layout/type pairs, colors, numeric bounds, date ranges, or hour relationships reject the complete file without changing current settings, local storage, or generated PDF. Values are not clamped during import.
 - Named dimensions always come from the built-in PRESETS table. Custom base dimensions come from validated width/height; landscape swaps only effective dimensions. Stale legacy baseWidth/baseHeight can never override either source.
+- File imports require all layout keys present in the declared version. A dated Daily file must select at least one weekday in its range. Inactive weekday filters can remain outside the saved range.
 - A shared decoder handles legacy local browser settings, permitting missing known fields and nested layout entries to use defaults. Invalid stored settings fall back visibly to defaults. Original unreadable records are preserved and autosave pauses until an explicit reset or confirmed import. Storage read/write failures are shown honestly; file save/load remains usable in memory.
 - After validation, a keyboard-operable native confirmation dialog shows size, physical dimensions, orientation, layout, and period or note-page count. Cancel, Close, Escape, and backdrop dismissal preserve the current setup/PDF. Focus starts on Cancel and returns to the trigger; the mobile sheet and short-view body remain scrollable with safe-area padding.
-- Only confirmation replaces settings, synchronizes controls, clears obsolete field errors, resets preview position, and invalidates the PDF and both pending PDF generation paths, even for identical values. The PDF must be generated again explicitly.
+- Only confirmation replaces settings, synchronizes controls, clears obsolete field errors, resets preview position, and invalidates the PDF and both pending PDF generation paths, even for identical values. Confirmed imports and resets return to the first refill, restore both sides of a spread, and reset the print sheet and bound positions. Personal date actions must target the newly loaded records even if the file matches the current setup. The PDF must be generated again explicitly.
 - New file selections, intervening settings edits/reset, and page exit invalidate pending file reads/confirmations. Inputs reset after selection so the same file can be chosen again. Stale reads cannot overwrite newer state or status.
 - Required automated verification runs the real application event handlers and PDF writer on source, checked-in standalone, readable build, and the byte-verified expanded self-extract payload. Browser raster output, real mobile/keyboard behavior, and physical print accuracy still require browser/device testing; the Node DOM/Canvas adapter cannot establish those results.
 
@@ -441,7 +442,7 @@ These record the original release. Current behavior and coverage are specified i
 
 - The language button shows its target as `EN` in Japanese and `JA` in English, with matching localized title and accessible name: `英語に切り替え` / `Switch to Japanese`.
 - The header has no version badge as of v1.4.1. Help and the desktop footer report the version from `app.config.json`. Keep localized Help titles and accessible names.
-- Language changes preserve settings and filename, and retain the existing requirement to regenerate the localized PDF after a language change. The stale-output notice follows subsequent language changes without replacing later generation errors. Privacy remains `完全ローカル処理` / `Fully local processing`.
+- Language changes preserve settings and filename, and retain the existing requirement to regenerate the localized PDF after a language change. The stale-output notice follows subsequent language changes without replacing later generation errors. The privacy label reads `完全ローカル処理` / `Fully local processing`. Ignore an unsupported stored language and use the normal startup language selection.
 
 ## v1.0.2 icon consistency
 

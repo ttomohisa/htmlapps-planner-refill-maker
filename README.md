@@ -31,7 +31,7 @@ GitHub Pages delivers the initial HTML. After it loads, calendar generation, pre
 - **Print-focused appearance controls** — Minimal / Classic / Tight Margins, monochrome / accent output, five text-size levels, ruling weight, page numbers, and week numbers.
 - **Ring-side layout handling** — Automatic or manual ring margin, mirrored left/right pages, first-page side selection, and optional punch-position guides.
 - **Exact-size and imposed PDF export** — Save the refill at its physical dimensions, or place full-size refills on A4 / US Letter without scaling.
-- **Duplex and finishing options** — Single-sided / long-edge / short-edge output, crop guides, and a 0–20 mm paper-edge margin. Duplex output adds the blank faces needed to keep left/right spreads facing after binding.
+- **Duplex and finishing options** — Single-sided / long-edge / short-edge output, crop guides, and a 0–20 mm printer margin. Duplex output adds the blank faces needed to keep left/right spreads facing after binding.
 - **Inspect before printing** — Preview individual refills, print sheets or bound spreads and create a trial PDF of the current selection. The enlarged preview supports 10–400% zoom, a 100% reset, fit-to-view, Ctrl+wheel, touch pinch, and dragging to pan. Tab to the enlarged paper to scroll with the arrow keys. Phone tabs switch between Settings, Preview, and PDF output.
 - **Print-size test PDF** — Includes a 100 mm reference line, 50 × 50 mm box, and duplex alignment references. PDF generation can be cancelled.
 - **Print-position calibration** — Adjust front horizontal/vertical and additional back horizontal/vertical offsets (-10 to +10 mm, 0.1 mm steps). The adjustment moves PDF artwork and crop guides together and is visible in the print-sheet preview. The size-test refill outline and duplex registration markers also use the offsets. A warning appears if artwork extends beyond the paper.
@@ -67,10 +67,10 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 2. Select Monthly, Yearly, Weekly, Daily, Notes, or Trackers, then choose its layout.
 3. Select the range or page count next to **Refill settings** to jump to its controls. Set a month range for Monthly / Yearly or a start and end date for Weekly / Daily. Weekly output includes each complete week touching the range. Daily can include all days, weekdays, or your selected weekdays. For Monthly / Weekly / Daily, choose Undated and a unit count when you want blank dates. Notes and Trackers each have an independent 1–100 page count. Weekly Vertical and Daily also let you set the time range.
 4. Choose Monday or Sunday as the week start for monthly grids, yearly calendars and weekly layouts. Dated monthly grids can also show adjacent-month dates in empty cells.
-5. Enable bundled Japanese holidays if needed. Adjust colors, style, text size, rules, page numbers, or week numbers under **Appearance**.
+5. Enable bundled Japanese holidays if needed. Adjust colors, style, text size, rules, page numbers, or week numbers under **Appearance**. For both Monday and Sunday starts, the week containing January 1 is week 1.
 6. Keep the automatic ring margin or set it to 4–30 mm. On single-page layouts choose the starting side. Facing pages have fixed left and right sides.
 7. Inspect the refill preview, jump directly to a month/week/day/page, or enlarge it. On phones, **Settings / Preview / PDF output** each remember their scroll position. Tap the current tab again to return to the top.
-8. Check the refill dimensions, layout, date range and page count at the top of **PDF output**. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Set the paper-edge margin to suit your printer.
+8. Check the refill dimensions, layout, date range and page count at the top of **PDF output**. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Use **Printer margin** to leave space at the edges if your printer cannot print borderless.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip, and enable crop guides when needed. Inspect print sheets and, for duplex output, the bound-page view. A left-first spread begins with a blank front so its two pages face each other after binding; a final blank back is added when needed.
 10. In **PDF output**, select **Create full PDF** or create a trial. A trial uses the selected refill page or spread, the displayed sheet (both sides for duplex), or the visible bound spread. You can cancel an export in progress.
 11. Select **Save PDF** or **Save trial PDF**. On phones, the save button replaces the create button. If you select a different trial in Preview, **Save previous trial** still saves the original PDF.
@@ -78,9 +78,9 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 If PDF creation is blocked, choose **Review inputs** in PDF output. Correct the highlighted field and create the PDF again.
 
 When printing, choose **100% / Actual size** and do not use **Fit to page**.
-If a test print is misaligned, open **Correct print alignment** in PDF export. Start with the front horizontal and vertical values; positive numbers shift the output toward the right or bottom of the PDF. Select duplex printing to show back-only corrections, which are added to the front values. Use **Save print-size test PDF** to check alignment, then try the current page/spread before printing a full set. The 100 mm reference remains fixed; the outline and registration marks follow the correction. This cannot fix printer scaling or guarantee alignment, and content may be clipped at the page edges.
+If a test print is misaligned, open **Correct print alignment** in PDF export. Start with the front horizontal and vertical values; positive numbers shift the output toward the right or bottom of the PDF. Select duplex printing to show back-only corrections, which are added to the front values. Use **Save print-size test PDF** to check alignment. Your full or trial PDF stays available until you change an output setting. The 100 mm reference remains fixed; the outline and registration marks follow the correction. This cannot fix printer scaling or guarantee alignment, and content may be clipped at the page edges.
 
-The default paper-edge margin is **0 mm**, preserving the existing maximum-fit layout. Crop guides near the paper edge may be clipped by a printer. For example, two A5 refills fit on A4 with 0 mm margin, while a 5 mm margin allows one A5 refill per side; the refill itself is never shrunk. Print a trial or the size/alignment test before a large batch, and match the printer's flip-edge setting to the PDF.
+The default printer margin is **0 mm**, preserving the existing maximum-fit layout. Crop guides near the paper edge may be clipped by a printer. For example, two A5 refills fit on A4 with 0 mm margin, while a 5 mm margin allows one A5 refill per side; the refill itself is never shrunk. Print a trial or the size/alignment test before a large batch, and match the printer's flip-edge setting to the PDF.
 
 Help and confirmation dialogs pause background scrolling while open. Scroll inside the dialog to reach all content, including on short screens.
 
@@ -90,7 +90,7 @@ Help and confirmation dialogs pause background scrolling while open. Scroll insi
 
 Open **Ring & appearance → Appearance → Save settings (.settings.json)**. The download uses the editable PDF filename stem. The file includes the period, page count and personal days off and events. It excludes the PDF, filename and language preference. Correct any invalid active fields first.
 
-Choose **Load settings (JSON)**, select a supported file up to **64 KiB**, review its size, layout, and period/page count, and confirm replacement. Cancel keeps the current setup and PDF. After replacement, create the PDF again. Settings and files stay in your browser.
+Choose **Load settings (JSON)**, select a supported file up to **64 KiB**, review its size, layout, and period/page count, and confirm replacement. Save any PDF you want to keep first. Confirming the replacement clears the generated PDF and returns Preview and the trial selection to the first refill. Cancelling or selecting an invalid file leaves your settings, preview position and PDF intact.
 
 The current settings file format is v5. Versions 1–4 are also accepted. Missing print offsets default to 0 mm and missing tracker settings default to one habit tracker page. Weekly and daily ranges in v1 expand from the first day of the start month to the last day of the end month.
 
@@ -98,7 +98,7 @@ If saved browser settings cannot be read, the app shows defaults and preserves t
 
 ## Privacy and runtime network protection
 
-Planner settings, calendar generation, preview rendering, and PDF creation are processed locally in the browser.
+**Fully local processing** means your browser handles settings files, calendars, previews and PDF creation on your device.
 
 The generated app includes a Content Security Policy with `connect-src 'none'`. It does not require a runtime API or CDN. Settings that are remembered are stored in browser local storage.
 
@@ -107,7 +107,7 @@ GitHub Pages needs a connection for the initial HTML request. Open the downloade
 ## Limitations
 
 - Use-case refills are **blank printable forms**, not electronic expense, habit, or reading trackers. The habit grid adapts its day and habit-column count to the chosen paper size (up to 31 days per page), and the other forms adapt writing rows; dates and values are handwritten after printing.
-- Japanese holiday data includes the [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists for **2026 and 2027** and **14 dates set by law for 2028**. The two 2028 equinox holidays are omitted pending publication in February 2027. When holidays are enabled, Preview and PDF output flag partial or missing years, including dates in full weeks, adjacent months and mini calendars. Undated refills do not show holidays.
+- Japanese holiday data includes the [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists for **2026 and 2027** and **14 dates set by law for 2028**. The two 2028 equinox holidays are omitted pending publication in February 2027. When holidays are enabled, Settings, Preview and PDF output flag partial or missing years, including dates in full weeks, adjacent months and mini calendars. Undated refills do not show holidays.
 - Punch-position guides are alignment references and do not guarantee a binder manufacturer's exact hole positions.
 - Print-position offsets can move content and crop guides outside the printable PDF area, especially with exact-size output or tight A4/Letter imposition. Offsets do not automatically compensate for a particular printer's duplex feeding direction. Verify the actual print and adjust gradually.
 - Supported date input is January 1900 through December 2100, with a maximum selected range of 60 months.

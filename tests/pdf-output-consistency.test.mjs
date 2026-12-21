@@ -30,6 +30,44 @@ test('a restored page saves the same PDF without reusing its revoked download UR
   assert.equal(h.get('savePdfButton').disabled, true);
 });
 
+test('a print-size test keeps the ready full or trial PDF until an output setting changes', async () => {
+  const h = await monthly();
+  for (const scope of ['full', 'current']) {
+    if (scope === 'current') await h.run(() => h.app.createPdf({ scope }));
+    if (scope === 'full') h.app.saveGeneratedPdf();
+    const { blob, url, filenameSuffix } = h.app.generatedPdf;
+    await h.run(() => h.app.createSizeTestPdf());
+    assert.match(h.downloads.at(-1).filename, /print-size-test-a4\.pdf$/);
+    assert.equal(h.get('savePdfButton').disabled, false);
+    assert.equal(h.get('pdfResult').hidden, false);
+    h.app.saveGeneratedPdf();
+    assert.equal(h.app.generatedPdf.scope, scope);
+    if (url) assert.equal(h.downloads.at(-1).url, url);
+    assert.equal(h.urls.get(h.downloads.at(-1).url), blob);
+    assert.ok(h.downloads.at(-1).filename.endsWith(filenameSuffix + '.pdf'));
+  }
+  await h.input('endMonth', '2026-12');
+  assert.equal(h.app.generatedPdf.blob, null);
+  assert.equal(h.get('savePdfButton').disabled, true);
+});
+
+test('exact-size calibration ignores a hidden A4 margin and preserves it for later imposition', async () => {
+  const h = loadPlanner(undefined, { savedSettings: {
+    sizeKey: 'custom', customWidth: 200, customHeight: 280, printMode: 'a4', printMarginMm: 20
+  } });
+  const checkPages = async count => {
+    await h.run(() => h.app.createSizeTestPdf());
+    const contents = await h.urls.get(h.downloads.at(-1).url).text();
+    assert.equal(contents.match(/\/Type \/Page\b/g).length, count);
+  };
+  await checkPages(1);
+  await h.radio('printMode', 'exact');
+  await checkPages(2);
+  await h.radio('printMode', 'a4');
+  assert.equal(h.app.state.printMarginMm, 20);
+  await checkPages(1);
+});
+
 test('blank date drafts invalidate generated output and block create/save until repaired', async () => {
   const h = await monthly();
   await h.input('pdfFilename', 'October-planner');

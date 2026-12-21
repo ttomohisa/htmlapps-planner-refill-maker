@@ -187,6 +187,8 @@ try {
         assert.equal(await page.locator('#versionBadge').count(), 0);
         assert.equal(await page.locator('footer').isVisible(), !mobile);
         assert.equal(await page.locator('.local-badge').isVisible(), !mobile);
+        const privacyLabel = page.locator('[data-i18n="localBadge"]');
+        assert.equal(await privacyLabel.textContent(), '完全ローカル処理');
         if (mobile) {
           assert.equal(await page.locator('#outputPage').isVisible(), false);
           assert.equal(await page.locator('#previewPage').isVisible(), false);
@@ -199,6 +201,7 @@ try {
         // Switch language using the real UI, then verify the same workflow.
         await page.locator('#languageButton').click();
         assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+        assert.equal(await privacyLabel.textContent(), 'Fully local processing');
         await checkSummary(page);
         await checkOverflow(page, label + ' English settings');
         await help(page);

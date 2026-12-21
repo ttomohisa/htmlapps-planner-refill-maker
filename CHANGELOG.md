@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file.
 ## [1.4.2] - 2026-12-21
 
 ### Changed
+- Match the privacy label to the app's local processing model in both languages. Clarify when the web version needs a connection and how to work offline.
 - Compare planner sizes using scaled paper illustrations. Highlight the selected size, type and layout with a check mark and a light green background. The current phone tab uses the same green highlight.
 - Jump to the date or count controls from Refill settings. Review the full selection at the top of PDF output. Tap the active phone tab again to return to the top.
 - Identify the full PDF action by name. Highlight Save when a PDF is ready and reserve the download arrow for saving.
@@ -13,6 +14,11 @@ All notable changes to this project are documented in this file.
 - Refresh the English and Japanese guides, offline download links and screenshots.
 
 ### Fixed
+- Show both years on weeks spanning New Year and label the week containing January 1 as W1. Include the year in daily navigation and trial selections for periods covering multiple years.
+- Keep a ready full or trial PDF available after saving a print-size test. Ignore the hidden printer margin when planning the exact-size test.
+- Check print corrections against occupied slots on each side. Empty positions and blank duplex faces no longer trigger clipping warnings.
+- Reset the trial selection after importing or resetting settings. Keep personal dates editable and removable when reloading the same file.
+- Reject incomplete layouts and dated daily files with no matching days before replacing a setup. Fall back to the normal startup language if the saved preference is invalid.
 - Show the rotated dimensions in the size list when Landscape is selected. The Notes list reflects the actual ruling interval for each pattern.
 - Trial PDFs follow the current refill, print sheet or bound spread. Sheet trials preserve the front, back and blank slots. The target label and filename stay tied to the selection used for export.
 - On phones, keep the save button in place even when switching from a full PDF to a trial. Show the result below both actions and keep completion messages clear of the bottom tabs.
@@ -25,7 +31,7 @@ All notable changes to this project are documented in this file.
 - Fix singular page, face and weekday counts and outdated note spacing guidance in English.
 
 ### Added
-- Preview and PDF output show which years have missing or partial Japanese holiday data, including dates shown in adjacent months.
+- Settings, Preview and PDF output show which years have missing or partial Japanese holiday data, including dates shown in adjacent months.
 - Include 14 statutory Japanese holidays for 2028. The two equinox holidays await the Cabinet Office publication scheduled for February 2027.
 
 ## [1.4.1] - 2026-12-01

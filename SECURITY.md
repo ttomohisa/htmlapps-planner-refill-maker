@@ -21,15 +21,13 @@ Include:
 Planner Refill Maker is a static browser application with no backend.
 
 - The standalone app uses `connect-src 'none'`, with no runtime API, CDN or peer-to-peer connection.
-- Explicitly pinned and embedded third-party files.
-- Committed `dependencies.lock.json` tarball SHA-256 values verified before embedding.
-- SHA-256 records in the generated dependency manifest.
+- No third-party runtime libraries. The current dependency and lock manifests both contain empty dependency lists.
 - No analytics, telemetry, remote fonts, or silent update checks.
-- User-initiated downloads rather than automatic uploads.
+- Settings import and PDF creation run locally. The user chooses which files to open and save.
 
 A generated HTML file is executable code. Distribute it through a trusted channel and verify hashes for high-trust workflows.
 
-If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as an explicit data recipient. “No server upload” does not mean “data never leaves this device.” Keep the manual signaling and `iceServers: []` boundary visible in the UI/help text, and do not silently add STUN/TURN later.
+The optional WebRTC pairing component in the repository is excluded from this application.
 
 ## Input files
 
@@ -44,7 +42,7 @@ The app accepts a local settings file. Changes to file handling should follow th
 
 ### Planner settings boundary
 
-Planner Refill Maker accepts only local, user-selected settings JSON up to 64 KiB. Both the selected file size and decoded UTF-8 size are checked. The fixed app discriminator and format version must match. Required configuration fields are copied through an allowlist and validated for type, bounds, enums, date/hour relationships, colors, and layout/type pairing. Unknown keys, including prototype-shaped keys, never become application state. Imported strings are never rendered as HTML.
+Planner Refill Maker accepts only local, user-selected settings JSON up to 64 KiB. Both the selected file size and decoded UTF-8 size are checked. The fixed app discriminator and format version must match. Required configuration fields are copied through an allowlist and validated for type, bounds, enums, date/hour relationships, colors, and layout/type pairing. The file must include the layouts required by its version. A dated daily selection must contain a matching weekday. A rejected file leaves the current settings and PDF intact. Unknown keys, including prototype-shaped keys, never become application state. Imported strings are never rendered as HTML.
 
 The same decoder validates legacy browser storage, allowing missing known settings to use defaults. Derived base dimensions are ignored and recomputed from the built-in named preset or validated Custom dimensions. Invalid records are preserved without an initial autosave overwrite; recovery requires a confirmed import/reset. Storage failures remain visible. Import confirmation does not include or execute arbitrary file metadata, and stale asynchronous work is discarded.
 

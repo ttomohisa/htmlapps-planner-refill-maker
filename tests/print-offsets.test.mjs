@@ -23,6 +23,26 @@ test('zero correction is the default, with no visible clipping warning',async()=
   assert.equal(h.get('printShiftWarning').hidden,true);
 });
 
+test('shift warnings track occupied slots, mirrored backs and duplex padding only',async()=>{
+  const h=loadPlanner();
+  await h.radio('refillType','notes'); await h.input('notesCount','1');
+  await h.radio('printMode','a4'); await h.input('printShiftFrontX','2');
+  assert.equal(h.app.impositionPlan().slots,2);
+  assert.equal(h.get('printShiftWarning').hidden,true,'right slot is empty');
+  await h.input('notesCount','3');
+  assert.equal(h.get('printShiftWarning').hidden,false,'right slot is occupied on the first sheet');
+  await h.input('notesCount','1'); await h.input('printShiftFrontX','-2');
+  assert.equal(h.get('printShiftWarning').hidden,false,'left slot is occupied');
+  await h.input('printShiftFrontX','0'); await h.radio('duplexMode','short');
+  await h.input('printShiftBackX','2');
+  assert.equal(h.get('printShiftWarning').hidden,true,'trailing blank back has no artwork');
+  await h.input('notesCount','2');
+  assert.equal(h.get('printShiftWarning').hidden,false,'back slot is mirrored to the right');
+  await h.radio('printMode','exact'); await h.input('notesCount','1');
+  assert.equal(h.get('printShiftWarning').hidden,true);
+  await h.input('notesCount','2'); assert.equal(h.get('printShiftWarning').hidden,false);
+});
+
 test('exact-size PDF shifts front and back after page rotation, without changing dimensions',async()=>{
   const h=loadPlanner();
   await h.radio('refillType','notes');await h.input('notesCount','2');

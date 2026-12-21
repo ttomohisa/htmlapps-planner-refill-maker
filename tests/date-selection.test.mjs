@@ -35,6 +35,47 @@ test('weekly selected boundary days render full weeks beyond the supported input
  assert.equal(week.start.toISOString().slice(0,10),start);assert.equal(week.days[6].toISOString().slice(0,10),end);
  }
 });
+test('daily navigation, trial and sheet labels identify the year for periods spanning New Year',async()=>{
+  const h=fixture({dailyStartDate:'2027-12-31',dailyEndDate:'2028-01-01'});
+  assert.equal(h.get('navMonthLabel').textContent,'December 31, 2027 · Friday');
+  await h.input('previewJump','1','change');
+  assert.match(h.get('trialScopeLabel').textContent,/January 1, 2028 · Saturday/);
+  await h.get('languageButton').click();
+  assert.equal(h.get('navMonthLabel').textContent,'2028年1月1日 · 土曜日');
+  await h.input('previewMode','sheets','change');
+  assert.match(h.get('trialScopeLabel').textContent,/2027年12月31日/);
+  await h.input('previewJump','1','change');
+  assert.match(h.get('trialScopeLabel').textContent,/2028年1月1日/);
+  await h.input('previewMode','refill','change');
+  await h.input('dailyStartDate','2028-01-01');
+  assert.equal(h.get('navMonthLabel').textContent,'1月1日 · 土曜日');
+});
+
+test('the week containing January 1 is W1 in preview and print for either week start',async()=>{
+  for(const [weekStart,english,japanese] of [
+    ['monday','Dec 27, 2027 – Jan 2, 2028','2027/12/27–2028/1/2'],
+    ['sunday','Dec 26, 2027 – Jan 1, 2028','2027/12/26–2028/1/1']
+  ]){
+    const h=fixture({refillType:'weekly',weeklyStartDate:'2027-12-27',weeklyEndDate:'2028-01-08',weekStart,showWeekNumbers:true});
+    const printed=spec=>h.app.renderPageSpecCanvas(spec,62,105,72).getContext('2d').calls
+      .filter(call=>call[0]==='fillText').map(call=>call[1]);
+    const [first,second]=h.app.allPageSpecs();
+    assert.equal(h.get('navMonthLabel').textContent,english);
+    assert.ok(printed(first).includes(english));
+    assert.ok(printed(first).includes('2028 · W1'));
+    assert.ok(printed(second).includes('2028 · W2'));
+    await h.get('languageButton').click();
+    assert.ok(h.get('trialScopeLabel').textContent.includes(japanese));
+    await h.radio('layout','weekly-vertical-spread');
+    for(const page of h.app.allPageSpecs().slice(0,2)){
+      const labels=printed(page);
+      assert.ok(labels.includes(japanese)); assert.ok(labels.includes('W1'));
+    }
+    h.get('showWeekNumbers').checked=false; await h.get('showWeekNumbers').emit('change');
+    assert.ok(!printed(h.app.allPageSpecs()[0]).includes('W1'));
+  }
+});
+
 test('holiday notice checks weekly spillover monthly adjacent cells and spread mini calendars',async()=>{
  const h=fixture({refillType:'weekly',weeklyStartDate:'2027-12-31',weeklyEndDate:'2027-12-31',showHolidays:true});
  assert.match(h.get('holidayDataNote').textContent,/14 .*2028.*equinox/i);

@@ -67,7 +67,7 @@ test('local-processing badge retains its existing decorative shield and check', 
   assert.match(badge, /<svg[^>]*aria-hidden="true"/);
   assert.match(badge, /<path d="M12 3 5 6v5c0 4\.6 2\.8 8 7 10 4\.2-2 7-5\.4 7-10V6z"\/>/);
   assert.match(badge, /<path d="m9 12 2 2 4-5"\/>/);
-  assert.match(badge, /data-i18n="localBadge"/);
+  assert.match(badge, /data-i18n="localBadge">完全ローカル処理<\/span>/);
 });
 
 test('canonical repository and distributed-entry-point checks include modal contracts', () => {
