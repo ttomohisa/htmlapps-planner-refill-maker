@@ -58,6 +58,20 @@ test('a sheet trial prints the selected sheet even when the refill view still po
   assert.equal(h.get('previewJump').value, '0');
 });
 
+test('imposed PDF details distinguish content pages from sheets and blank faces', async () => {
+  const h = loadPlanner(undefined, { savedSettings: {
+    startMonth: '2027-01', endMonth: '2027-03', sizeKey: 'bible', printMode: 'a4', duplexMode: 'long'
+  } });
+  const meta = () => h.get('pdfResultMeta').textContent;
+  await h.run(() => h.app.createPdf({ scope: 'current' }));
+  assert.match(meta(), /1 sheet · A4 .* · 1 content page ·/);
+  await h.run(() => h.app.createPdf());
+  assert.match(meta(), /1 sheet · A4 .* · 3 content pages ·/);
+  await h.get('languageButton').click();
+  await h.run(() => h.app.createPdf({ scope: 'current' }));
+  assert.match(meta(), /1枚の用紙 · A4 .* · 内容1ページ ·/);
+});
+
 test('A4 duplex sheet trials retain the original slots, both faces and blank padding', async () => {
   const h = await monthlySpread();
   h.get('showPageNumbers').checked = true;

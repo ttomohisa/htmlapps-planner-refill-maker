@@ -16,11 +16,13 @@ For GitHub Pages, one initial request downloads the HTML. Clear the Network pane
 
 ## Settings, navigation and printing
 
-1. At 320–414 px, switch among Settings, Preview and PDF output and confirm each restores its position. Verify that keyboard focus is visible and that the dock is opaque.
+1. At 320–414 px, switch among Settings, Preview and PDF output and confirm each restores its position. Tap the active tab to return just that tab to the top. Verify that keyboard focus is visible and that the dock is opaque.
 2. At 768 px, scroll to the settings below the preview. Select a different layout and verify that no preview overlay intercepts it.
 3. Clear the end date on a daily page. Review inputs should reveal that field without a weekday warning. Check both languages, switch to Weekly and back, then enter a valid date.
 4. Choose A5 portrait, A4 output, 0 mm margin and short-edge duplex. Check both landscape diagrams, download a sheet trial and compare the front and back with the same sheet in the full PDF.
 5. Enable Japanese holidays and inspect 2027, 2028 and 2029. Expect complete, partial and missing coverage respectively. Check adjacent dates separately. Confirm that undated pages omit the notice.
+6. At 360 × 740 and 600 × 960 px, create a full PDF, then a trial. Each save button should replace its create button in the same position. Check the result below both actions. Change the trial target in Preview and confirm that the previous trial remains clearly identified.
+7. Save a PDF, navigate to another page in the same tab and go back. If the browser restores the ready result from its back/forward cache, save again and compare the downloads. A fresh page load does not retain generated PDFs.
 
 ## Modal scrolling
 

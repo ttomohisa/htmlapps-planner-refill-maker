@@ -72,7 +72,8 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 7. Inspect the refill preview, jump directly to a month/week/day/page, or enlarge it. On phones, **Settings / Preview / PDF output** each remember their scroll position. Tap the current tab again to return to the top.
 8. Check the refill dimensions, layout, date range and page count at the top of **PDF output**. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Set the paper-edge margin to suit your printer.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip, and enable crop guides when needed. Inspect print sheets and, for duplex output, the bound-page view. A left-first spread begins with a blank front so its two pages face each other after binding; a final blank back is added when needed.
-10. Check the trial target in **PDF output**. A trial uses the selected refill page or spread, the displayed sheet (both sides for duplex), or the visible bound spread. You can also create the full PDF. On phones, the save button appears in place of the create button when ready. You can cancel an export in progress.
+10. In **PDF output**, create the full PDF or a trial. A trial uses the selected refill page or spread, the displayed sheet (both sides for duplex), or the visible bound spread. You can cancel an export in progress.
+11. Select **Save PDF** or **Save trial PDF**. On phones, the save button replaces the create button. If you select a different trial in Preview, **Save previous trial** still saves the original PDF.
 
 If PDF creation is blocked, choose **Review inputs** in PDF output. Correct the highlighted field and create the PDF again.
 

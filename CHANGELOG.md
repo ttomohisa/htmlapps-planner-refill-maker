@@ -14,7 +14,8 @@ All notable changes to this project are documented in this file.
 ### Fixed
 - Show the rotated dimensions in the size list when Landscape is selected. The Notes list reflects the actual ruling interval for each pattern.
 - Trial PDFs follow the current refill, print sheet or bound spread. Sheet trials preserve the front, back and blank slots. The target label and filename stay tied to the selection used for export.
-- On phones, completion messages stay clear of the bottom tabs and a ready PDF can be saved from the same spot where creation started.
+- On phones, keep the save button in place even when switching from a full PDF to a trial. Show the result below both actions and keep completion messages clear of the bottom tabs.
+- Let users save a ready PDF after the browser restores the page with Back or Forward.
 - Settings, Preview and PDF output each remember their scroll position on phones.
 - Keep both sides of landscape print diagrams visible on narrow phones and keep text from showing through the bottom tabs.
 - Keep paper previews legible on short screens and remove the setup hint from the Bound selector when duplex is already enabled.

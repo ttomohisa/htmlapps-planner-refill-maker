@@ -10,6 +10,26 @@ async function monthly() {
   return h;
 }
 
+test('a restored page saves the same PDF without reusing its revoked download URL', async () => {
+  const h = await monthly();
+  const blob = h.app.generatedPdf.blob;
+  h.app.saveGeneratedPdf();
+  const first = h.downloads.at(-1);
+  await h.windowEvent('pagehide');
+  assert.ok(h.revoked.includes(first.url));
+  await h.windowEvent('pageshow');
+  h.app.saveGeneratedPdf();
+  const restored = h.downloads.at(-1);
+  assert.equal(restored.filename, first.filename);
+  assert.ok(!h.revoked.includes(restored.url));
+  assert.equal(h.urls.get(restored.url), blob);
+  h.app.saveGeneratedPdf();
+  assert.equal(h.downloads.at(-1).url, restored.url);
+  await h.input('endMonth', '2026-12');
+  assert.ok(h.revoked.includes(restored.url));
+  assert.equal(h.get('savePdfButton').disabled, true);
+});
+
 test('blank date drafts invalidate generated output and block create/save until repaired', async () => {
   const h = await monthly();
   await h.input('pdfFilename', 'October-planner');

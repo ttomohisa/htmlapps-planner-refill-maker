@@ -88,7 +88,7 @@ Current scope:
 
 - Refill trials keep the selected unit and any visible side filter. Print sheet trials reproduce one physical sheet with its original slots, blank faces, back rotation and print offsets. Bound trials use the visible content pages, adding the blank faces needed for the selected binding. Hidden side filters have no effect on these two views.
 - Freeze the trial before generation. Show its target before export and retain the original label and filename suffix after navigation. Use one-based `-trial-sheet-N` and `-trial-bound-N` suffixes alongside the existing refill naming scheme. A new selection can be printed without changing the date range or discarding a completed trial on navigation.
-- On screens up to 600 px wide, keep independent scroll positions for Settings, Preview and PDF output during the session. Restore focus without scrolling away from that position. Tapping the active tab again returns that tab alone to the top. Keep completion messages clear of the dock and show Save in place of the matching create action. Restore the action when the result is stale or a different trial is selected.
+- On screens up to 600 px wide, keep independent scroll positions for Settings, Preview and PDF output during the session. Restore focus without scrolling away from that position. Tapping the active tab again returns that tab alone to the top. Keep completion messages clear of the dock and show Save in place of the matching create action, even when switching from a full PDF to a trial. Identify the completed PDF below both actions and count content pages separately from sheets. Restore the action when the result is stale or a different trial is selected.
 - The [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists 2026 and 2027 in full. For 2028, include only the ten fixed dates and four Mondays determined by the holiday law and the National Foundation Day ordinance. Omit both equinox holidays pending the February 2027 publication. Recheck the complete list, including any substitute or intervening holidays, at that time.
 - With Japanese holidays enabled, display missing or partial coverage in Settings, Preview and PDF output, even when the date controls are collapsed. Include actual week boundaries, filtered daily dates, adjacent cells and mini calendars. Identify years that occur only in adjacent months. Suppress warnings for complete coverage, undated layouts, notes and purpose pages.
 
@@ -318,6 +318,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - CSP keeps `connect-src 'none'`.
 - Language preference and planner configuration may be stored locally in browser storage.
 - Saved settings contain configuration only; no generated PDF bytes or calendar files are persisted.
+- Release PDF download URLs on page exit. If Back or Forward restores the live page, Save must still download the same in-memory PDF when the settings are valid and unchanged.
 - A confirmed reset replaces the saved planner configuration with defaults. If browser storage is unavailable, defaults still apply in memory and a persistence warning remains visible.
 - Holiday, appearance, ring, and print settings are part of the generated PDF signature, so changing them invalidates stale output.
 

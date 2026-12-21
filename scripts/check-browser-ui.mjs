@@ -288,15 +288,24 @@ try {
         assert.ok(pdf.length > 100);
         assert.equal(await page.locator('#pdfError').isVisible(), false);
         if (mobile) {
-          // The previous full result is above this trigger. Replacing it must
-          // keep the trial save action in reach for keyboard and touch users.
+          // Also cover a tall phone with no scroll offset to compensate for
+          // the full PDF's status message when switching to a trial.
+          if (entry === entries[0]) {
+            await page.locator('#printShiftDetails > summary').click();
+            await page.setViewportSize({ width: 600, height: 960 });
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+          }
           const trial = page.locator('#trialPdfButton');
           await trial.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          if (entry === entries[0]) assert.equal(await page.evaluate(() => window.scrollY), 0);
+          assert.equal(await page.locator('#pdfResultTitle').innerText(), 'Full PDF ready');
           const trialY = (await trial.boundingBox()).y;
           await trial.press('Enter');
           await checkVisible(page, '#savePdfButton');
           assert.equal(await page.locator('#savePdfLabel').innerText(), 'Save trial PDF');
+          assert.equal(await page.locator('#pdfResultTitle').innerText(), 'Trial PDF ready');
           await checkMobileResult(page, trialY);
+          await page.setViewportSize(viewport);
         }
         // A settings change invalidates the previous PDF.
         await page.locator('label[for="printLetter"]').click();
