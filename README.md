@@ -20,7 +20,7 @@ GitHub Pages delivers the initial HTML. After it loads, calendar generation, pre
 
 ## Features
 
-- **Settings and preview** — Tap a size or orientation label to select it. Compare the illustrations and choose a layout. A check mark appears beside the selected row. Invalid inputs keep the last valid preview on screen and block refill PDF creation and saving.
+- **Settings and preview** — Compare the preset paper sizes at the same scale. Check marks and a light green background identify the selected size, type and layout. Invalid inputs keep the last valid preview on screen and block refill PDF creation and saving.
 - **Planner sizes that match real paper** — A5, Bible, Mini 6, Davinci Pocket, Micro5, HB×WA5, portrait / landscape, and custom dimensions.
 - **Monthly, yearly, weekly, daily, notes and trackers** — Choose a monthly grid or list, yearly calendars, weekly blocks, weekly pages with notes, vertical weeks, daily pages, or ruled, grid and dot paper.
 - **Use-case refills** — Habit tracker (dated rows for checks), expense log (date, item, category, amount, and total), reading log (books, finish dates, thoughts), and weekly review (wins, challenges, next week, notes). Print 1–100 blank pages without entering private records.
@@ -65,12 +65,12 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 
 1. In **Paper & layout**, choose your planner size and orientation. For **Custom**, enter the width and height in portrait orientation. Select **Landscape** to see the rotated dimensions in the size list.
 2. Select Monthly, Yearly, Weekly, Daily, Notes, or Trackers, then choose its layout.
-3. Set a month range for Monthly / Yearly or a start and end date for Weekly / Daily. Weekly output includes each complete week touching the range. Daily can include all days, weekdays, or your selected weekdays. For Monthly / Weekly / Daily, choose Undated and a unit count when you want blank dates. Notes and Trackers each have an independent 1–100 page count. Weekly Vertical and Daily also let you set the time range.
+3. Select the range or page count next to **Refill settings** to jump to its controls. Set a month range for Monthly / Yearly or a start and end date for Weekly / Daily. Weekly output includes each complete week touching the range. Daily can include all days, weekdays, or your selected weekdays. For Monthly / Weekly / Daily, choose Undated and a unit count when you want blank dates. Notes and Trackers each have an independent 1–100 page count. Weekly Vertical and Daily also let you set the time range.
 4. Choose Monday or Sunday as the week start for monthly grids, yearly calendars and weekly layouts. Dated monthly grids can also show adjacent-month dates in empty cells.
 5. Enable bundled Japanese holidays if needed. Adjust colors, style, text size, rules, page numbers, or week numbers under **Appearance**.
 6. Keep the automatic ring margin or set it to 4–30 mm. On single-page layouts choose the starting side. Facing pages have fixed left and right sides.
-7. Inspect the refill preview, jump directly to a month/week/day/page, or enlarge it. On phones, **Settings / Preview / PDF output** each remember their scroll position.
-8. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Set the paper-edge margin to suit your printer.
+7. Inspect the refill preview, jump directly to a month/week/day/page, or enlarge it. On phones, **Settings / Preview / PDF output** each remember their scroll position. Tap the current tab again to return to the top.
+8. Check the refill dimensions, layout, date range and page count at the top of **PDF output**. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Set the paper-edge margin to suit your printer.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip, and enable crop guides when needed. Inspect print sheets and, for duplex output, the bound-page view. A left-first spread begins with a blank front so its two pages face each other after binding; a final blank back is added when needed.
 10. Check the trial target in **PDF output**. A trial uses the selected refill page or spread, the displayed sheet (both sides for duplex), or the visible bound spread. You can also create the full PDF. On phones, the save button appears in place of the create button when ready. You can cancel an export in progress.
 

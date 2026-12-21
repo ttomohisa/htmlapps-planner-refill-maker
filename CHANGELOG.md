@@ -5,7 +5,9 @@ All notable changes to this project are documented in this file.
 ## [1.4.2] - 2026-12-21
 
 ### Changed
-- Use native radio buttons for settings, a list of illustrated layouts and text actions for shortcuts. The settings screen on phones opens directly on the paper choices.
+- Compare planner sizes using scaled paper illustrations. Highlight the selected size, type and layout with a check mark and a light green background. The current phone tab uses the same green highlight.
+- Jump to the date or count controls from Refill settings. Review the full selection at the top of PDF output. Tap the active phone tab again to return to the top.
+- Restore the faint grid behind the preview and give long date labels room to wrap.
 - Hide the week-start setting on monthly lists and the starting-side setting on fixed spreads. Keep the settings when switching back.
 - Refresh the English and Japanese guides, offline download links and screenshots.
 

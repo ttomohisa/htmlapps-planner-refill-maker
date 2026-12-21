@@ -24,6 +24,69 @@ test('paper choices show the width and height that the selected orientation will
   assert.equal(size('bible'), h.get('effectiveSizeText').textContent);
 });
 
+test('the range shortcut and PDF summary follow dated, undated and two-page layouts', async () => {
+  const h = loadPlanner(undefined, { language: 'ja', savedSettings: {
+    sizeKey: 'bible', startMonth: '2027-12', endMonth: '2028-02',
+    weeklyStartDate: '2027-12-28', weeklyEndDate: '2028-01-02',
+    dailyStartDate: '2028-02-01', dailyEndDate: '2028-02-29', dailyWeekdays: [1, 2, 3, 4, 5]
+  } });
+  function check(range, count) {
+    assert.equal(h.get('contentShortcutText').textContent, range);
+    assert.equal(h.get('contentValue').textContent, range);
+    assert.ok(h.get('contentShortcut').attributes['aria-label'].includes(range));
+    assert.equal(h.get('pageCountText').textContent, count);
+    assert.equal(h.get('outputRange').textContent, range + ' · ' + count);
+  }
+  await h.radio('layout', 'monthly-spread');
+  check('2027年12月〜2028年2月', '6 ページ');
+  assert.equal(h.get('outputRefill').textContent, 'バイブル · 95 × 170 mm · 月間 見開き');
+  await h.radio('orientation', 'landscape');
+  assert.match(h.get('outputRefill').textContent, /170 × 95 mm/);
+  await h.radio('refillType', 'yearly');
+  check('2027〜2028年', '2 ページ');
+  await h.radio('refillType', 'daily');
+  check('2028/2/1〜2/29', '21 ページ');
+  await h.radio('refillType', 'weekly');
+  check('2027/12/28〜2028/1/2', '1 ページ');
+  await h.get('languageButton').click();
+  check('Dec 28, 2027 – Jan 2, 2028', '1 page');
+  await h.radio('refillType', 'monthly');
+  check('Dec 2027 – Feb 2028', '6 pages');
+  await h.radio('dateMode', 'undated');
+  await h.input('undatedCount', '3');
+  check('Undated · 3 months', '6 pages');
+  assert.equal(h.get('contentShortcut').dataset.pages, 'true');
+});
+
+test('jumping to content opens the right section and an incomplete edit hides stale export information', async () => {
+  const h = loadPlanner(undefined, { savedSettings: { startMonth: '2027-08', endMonth: '2027-08' } });
+  assert.equal(h.get('contentShortcutText').textContent, 'Aug 2027');
+  await h.get('contentShortcut').click();
+  assert.equal(h.get('dateContentSection').open, true);
+  assert.equal(h.context.document.activeElement, h.get('contentSummary'));
+  await h.input('endMonth', '2027-07');
+  assert.equal(h.get('contentShortcutText').textContent, 'Check input');
+  assert.equal(h.get('outputSelection').hidden, true);
+  await h.input('endMonth', '2027-12');
+  assert.equal(h.get('contentShortcutText').textContent, 'Aug – Dec 2027');
+  assert.equal(h.get('outputSelection').hidden, false);
+  for (const [type, count, label] of [['notes', '4', 'Pages & ruling'], ['purpose', '2', 'Tracker pages']]) {
+    await h.radio('refillType', type);
+    await h.input(type + 'Count', '');
+    assert.equal(h.get('outputSelection').hidden, true);
+    await h.input(type + 'Count', count);
+    assert.equal(h.get('outputSelection').hidden, false);
+    assert.equal(h.get('contentHeading').textContent, label);
+    assert.equal(h.get('outputRange').textContent, count + ' pages');
+    assert.equal(h.get('contentShortcutText').textContent, count + ' pages');
+  }
+  await h.radio('plannerSize', 'custom');
+  await h.input('customWidth', '');
+  assert.equal(h.get('outputSelection').hidden, true);
+  await h.radio('plannerSize', 'a5');
+  assert.equal(h.get('outputSelection').hidden, false);
+});
+
 test('illustrated note choices follow the spacing of each pattern in both languages', async () => {
   const h = loadPlanner();
   const spacing = pattern => h.context.document.querySelector('[data-ruling="' + pattern + '"]').textContent;

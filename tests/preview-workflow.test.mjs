@@ -374,6 +374,23 @@ test('mobile tabs restore independent scroll positions and starting an export st
   }
 });
 
+test('tapping the active phone tab returns to its top without resetting the other tabs', async () => {
+  const h = loadPlanner();
+  h.context.innerWidth = 393;
+  h.context.scrollTo = ({ top }) => { h.context.scrollY = top; };
+  h.context.scrollY = 1100;
+  await h.get('mobileOutput').click();
+  h.context.scrollY = 240;
+  await h.get('mobileSettings').click();
+  assert.equal(h.context.scrollY, 1100);
+  await h.get('mobileSettings').click();
+  assert.equal(h.context.scrollY, 0);
+  await h.get('mobileOutput').click();
+  assert.equal(h.context.scrollY, 240);
+  await h.get('mobileSettings').click();
+  assert.equal(h.context.scrollY, 0);
+});
+
 test('mobile tabs restore the last field after native focus moves to each tab before click', async () => {
   const h = loadPlanner(); h.context.innerWidth = 393;
   await h.radio('plannerSize', 'custom');

@@ -26,19 +26,22 @@ async function checkRadioLabels(page, names) {
       const label = input.labels[0];
       const rect = label.getBoundingClientRect();
       const style = getComputedStyle(label), control = getComputedStyle(input);
+      const custom = ['plannerSize', 'refillType', 'layout'].includes(input.name);
+      const mark = getComputedStyle(label, input.name === 'refillType' ? '::before' : '::after');
+      const hasMark = mark.content !== 'none' && mark.borderRightStyle === 'solid';
       return {
         id: input.id, name: input.name, checked: input.checked,
         fits: rect.height >= 44 && rect.width >= 44 && label.scrollWidth <= label.clientWidth + 1,
-        plain: style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.boxShadow === 'none',
-        indicator: input.name === 'layout'
-          ? (getComputedStyle(label, '::after').content !== 'none') === input.checked
+        flat: style.boxShadow === 'none',
+        indicator: custom
+          ? hasMark === input.checked && (!input.checked || style.backgroundColor !== 'rgba(0, 0, 0, 0)')
           : control.opacity === '1' && control.appearance !== 'none' && input.offsetWidth > 0
       };
     }));
   for (const name of names) {
     assert.equal(choices.filter(item => item.name === name && item.checked).length, 1, name);
   }
-  for (const item of choices) assert.ok(item.fits && item.plain && item.indicator, JSON.stringify(item));
+  for (const item of choices) assert.ok(item.fits && item.flat && item.indicator, JSON.stringify(item));
 }
 async function checkPaperChoices(page) {
   // The whole row is the target, including the name and dimensions.
@@ -56,8 +59,16 @@ async function checkPaperChoices(page) {
   assert.ok(await page.locator('#sizeA5').isChecked());
   await page.locator('label[for="landscape"]').click();
   assert.ok(await page.locator('#landscape').isChecked());
+  const shape = id => page.locator('label[for="' + id + '"]').evaluate(label => {
+    const style = getComputedStyle(label, '::before');
+    return [parseFloat(style.width), parseFloat(style.height)];
+  });
+  const [wide, short] = await shape('sizeA5');
+  assert.ok(wide > short && short > 0);
+  assert.ok((await shape('sizeMicro5'))[0] < wide);
   await page.locator('#landscape').press('ArrowLeft');
   assert.ok(await page.locator('#portrait').isChecked());
+  assert.deepEqual(await shape('sizeA5'), [short, wide]);
   await page.locator('label[for="layoutMonthlySpread"] .layout-description').click();
   assert.ok(await page.locator('#layoutMonthlySpread').isChecked());
   await checkRadioLabels(page, ['layout']);
@@ -94,6 +105,8 @@ async function openTab(page, mobile, button, panel) {
     await tab.click();
     assert.equal(await tab.getAttribute('aria-current'), 'page');
     assert.equal(await tab.evaluate(el => getComputedStyle(el).boxShadow), 'none');
+    assert.notEqual(await tab.evaluate(el => getComputedStyle(el).backgroundColor),
+      await page.locator('.app-mobile-bottom-item:not([aria-current])').first().evaluate(el => getComputedStyle(el).backgroundColor));
   }
   await checkVisible(page, panel);
 }
@@ -192,11 +205,23 @@ try {
 
         // A short actual PDF generation keeps the test fast.
         await page.locator('label[for="typeNotes"]').click();
-        const dateSection = page.locator('#dateContentSection');
-        if ((await dateSection.getAttribute('open')) === null) await dateSection.locator('summary').first().click();
+        await page.locator('#contentShortcut').click();
+        await page.waitForFunction(() => {
+          const summary = document.querySelector('#contentSummary');
+          const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
+          return document.activeElement === summary && summary.parentElement.open &&
+            summary.getBoundingClientRect().top >= top && summary.getBoundingClientRect().bottom < innerHeight - 74;
+        });
+        assert.equal(await page.locator('#contentHeading').innerText(), 'Pages & ruling');
         await page.locator('#notesCount').fill('1');
         await page.locator('#notesCount').press('Tab');
         assert.match(await page.locator('#pageCountText').innerText(), /\b1\b/);
+        assert.equal(await page.locator('#contentShortcutText').textContent(), '1 page');
+        if (mobile) {
+          await page.locator('#mobileSettings').click();
+          await page.waitForFunction(() => window.scrollY === 0);
+          assert.ok(await page.locator('#typeNotes').isChecked());
+        }
         await checkSummary(page);
         await page.locator('.current-summary').scrollIntoViewIfNeeded();
         await page.screenshot({ path: 'browser-qa/' + label + '-settings.png' });
@@ -215,6 +240,8 @@ try {
 
         await openTab(page, mobile, '#mobileOutput', '#outputPage');
         assert.equal(await page.locator('#outputPage [data-i18n="pdfExportTitle"]').count(), 1);
+        assert.equal(await page.locator('#outputRange').innerText(), '1 page');
+        assert.match(await page.locator('#outputRefill').innerText(), /A5.*148 × 210 mm/);
         await checkSheetDiagram(page);
         await page.locator('label[for="printLetter"]').click();
         await checkVisible(page, '#duplexNote');
