@@ -4,11 +4,12 @@ import vm from 'node:vm';
 // A small DOM/Canvas adapter: the production script, event handlers, validators,
 // page calculations, and PDF writer all run unchanged. Canvas calls are recorded
 // because Node has no browser renderer; browser QA covers the actual raster output.
-export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.template.html', { savedSettings, savedRaw, storageFailures = {}, language = 'en' } = {}) {
+export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.template.html', { savedSettings, savedRaw, storageFailures = {}, language = 'en', savedLanguage } = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const elements = [], downloads = [], revoked = [], errors = [], frames = [], canvases = [];
   const raster = { paused: false, pending: [] };
   const storage = new Map(), storageCalls = [];
+  if (savedLanguage !== undefined) storage.set('planner-refill-maker:language', savedLanguage);
   if (savedRaw !== undefined || savedSettings !== undefined) storage.set('planner-refill-maker:settings:v1', savedRaw ?? JSON.stringify(savedSettings));
   const windowListeners = {}, documentListeners = {};
   class Element {
@@ -30,6 +31,12 @@ export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.templa
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
     async emit(type, extra = {}) { for (const handler of this.listeners[type] || []) await handler({ currentTarget: this, target: this, preventDefault() {}, ...extra }); }
     append(...items) { for (const item of items) { item.parent = this; this.children.push(item); } }
+    after(item) {
+      if (!this.parent) return;
+      item.remove();
+      item.parent = this.parent;
+      this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, item);
+    }
     replaceChildren(...items) { this.children = []; this.append(...items); }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(x => x !== this); }
     querySelectorAll(selector) { return descendants(this).filter(el => matches(el, selector)); }
@@ -98,7 +105,7 @@ export function loadPlanner(file = process.env.PLANNER_HTML || 'src/index.templa
   let script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]
     .replace('__APP_CONFIG_JSON__', fs.readFileSync('app.config.json', 'utf8'))
     .replace('__BUILD_MANIFEST_JSON__', '{}').replace('__EMBEDDED_ASSET_BUNDLE_JSON__', '{}');
-  script = script.replace(/\}\)\(\);\s*$/, `globalThis.app = { state, generatedPdf, render, createPdf, saveGeneratedPdf, createSizeTestPdf, settingsSignature, setPreset, setRefillType, createPatternPage, drawPatternCanvas, renderPageSpecCanvas, allPageSpecs, viewItems, pageSpecsForItem, isUndated, impositionPlan, sheetCountForPlan, paddedPageCount, placementRects, backPlacementRects, duplexGroups, duplexBackRotation:typeof duplexBackRotation==='function'?duplexBackRotation:undefined, printPageSpecs:typeof printPageSpecs==='function'?printPageSpecs:undefined, printPageLabel:typeof printPageLabel==='function'?printPageLabel:undefined }; })();`);
+  script = script.replace(/\}\)\(\);\s*$/, `globalThis.app = { state, generatedPdf, holidayInfo, render, createPdf, saveGeneratedPdf, createSizeTestPdf, settingsSignature, setPreset, setRefillType, createPatternPage, drawPatternCanvas, renderPageSpecCanvas, allPageSpecs, viewItems, pageSpecsForItem, isUndated, impositionPlan, sheetCountForPlan, paddedPageCount, placementRects, backPlacementRects, duplexGroups, duplexBackRotation:typeof duplexBackRotation==='function'?duplexBackRotation:undefined, printPageSpecs:typeof printPageSpecs==='function'?printPageSpecs:undefined, printPageLabel:typeof printPageLabel==='function'?printPageLabel:undefined }; })();`);
   vm.runInContext(script, context, { filename: file });
   async function drain() { for (let n = 0; n < 100; n++) { const jobs = frames.splice(0); jobs.forEach(job => job()); await new Promise(resolve => setImmediate(resolve)); if (!frames.length) break; } }
   async function run(action) { let done = false; const task = action().finally(() => { done = true; }); while (!done) await drain(); return task; }

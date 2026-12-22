@@ -4,37 +4,37 @@
 
 - **English name:** Planner Refill Maker
 - **Japanese name:** システム手帳リフィルメーカー
-- **Current version:** 1.4.1
+- **Current version:** 1.4.2
 - **Purpose:** Create dated, undated, and note-paper planner refills in exact physical sizes and export them as exact-size or A4 / US Letter print PDFs.
 - **Primary users:** People who use ring-system planners such as A5, Bible, Mini 6, Micro5, HB×WA5, and Davinci Pocket.
-- **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
+- **Standalone builds** — `dist/index.html` and `dist/index.self-extract.html`. Releases distribute both under versioned names with `SHA256SUMS.txt`. The checked-in copy is `planner-refill-maker.html`.
 
-## 2. v1.4.0 product scope
+## 2. v1.4.2 product scope
 
 The product is a focused refill generator. Users select a planner size, choose a dated, undated, or note layout, preview it, and export a correctly sized printable PDF without manually calculating ring margins, imposition, duplex order, or crop marks.
 
 Current scope:
 
 - Optional print calibration: front horizontal/vertical correction and additional back-only horizontal/vertical correction, each -10 to +10 mm in 0.1 mm steps, defaulting to 0 mm.
-- Dedicated `purpose` type: habit-tracker, expense-tracker, reading-log, weekly-review. Each has its own 1–100 page count, default 1; notes retains its independent count of 10.
+- The `purpose` type has four layouts (habit tracker, expense log, reading log and weekly review) and a shared 1–100 page count, default 1. Notes keeps its own count.
 
 - Preset and custom planner sizes.
 - Year, monthly, weekly, daily, ruled, grid, dot, and four purpose-specific blank forms.
 - Month-level monthly/yearly ranges, day-level weekly/daily ranges, daily weekday filters, and Monday/Sunday week starts.
 - Undated monthly/weekly/daily refills, with 1–100 units per request.
-- Japanese holidays where verified static data is bundled.
+- Japanese holidays from the published 2026–2027 lists and the 14 dates determined by statute for 2028.
 - Ring-side margin and left/right page mirroring.
 - Actual-size PDF export.
 - A4 and US Letter print imposition.
 - Crop guides, duplex layout, and a print-size test page.
-- Paper-edge margins, correctly facing duplex spreads, and trial output of the current page/spread.
+- Paper-edge margins, correctly facing duplex spreads, and trial output of the selected refill, sheet or bound spread.
 - Thumbnail layout choices, mobile page tabs, refill/sheet/bound previews, and accessible enlarged preview.
 - Japanese and English UI.
 - Fully local, single-HTML distribution with no runtime network requests.
 
 ### v1.4.0 preview inspection and layout thumbnails
 
-- Every purpose-specific layout card uses a visually distinct inline SVG miniature of the printed paper: checkbox grid, expense ledger, reading list, or review sections. No external icons or fonts.
+- Each purpose-specific layout row has a distinct inline SVG illustration of the printed checkbox grid, expense ledger, reading list, or review sections. Use no external icons or fonts.
 - The enlarged preview has native zoom controls (minus / current percentage / plus), 100% reset and Fit to view. Default is 150%, range is 10–400%, with 25-percentage-point button increments. New windows reset to 150%; preview redraws retain the current zoom.
 - Inside the enlarged preview, Ctrl+mouse wheel (and Command+wheel on macOS trackpads) and a two-finger touch pinch zoom around the pointer/finger midpoint. Single-finger scrolling remains native; a mouse can drag the magnified preview. The ordinary wheel still scrolls.
 - Zoom changes the displayed paper boxes and the containing scroll range, not the underlying PDF scale, ring margins, generated file, current selected page, or settings backup. The same behavior applies to refill, imposed sheets, and bound previews.
@@ -67,19 +67,39 @@ Current scope:
 - Apply the front correction to every generated single-sided or duplex front output face, after physical imposition or exact-size rendering. Apply front plus back correction to duplex back faces, after existing back mirroring and any 180-degree rotation. Positive values move output to the PDF's right or bottom; no printer-specific physical-edge auto-detection is assumed.
 - Translate the artwork and crop marks together without changing its physical dimensions, slot count, duplex pairing, or ring-side layout. The print-sheet preview uses the same correction. Bound/cut refill preview remains unchanged because its content relative to the cut edges does not change.
 - Apply the front offset to the size-test refill outline and front duplex alignment targets, and front+back to the duplex back target. Leave the 100 mm size reference unshifted.
-- Show a warning when any occupied placement at the configured offsets would cross the PDF paper boundary. Exact-size paper is also subject to clipping. Users should print at 100% scale and check actual results; this is not automatic physical printer calibration.
+- Show a warning when any occupied placement at the configured offsets would cross the PDF paper boundary. Include mirrored backs and all occupied sheets. Ignore unused slots and leading or trailing blank faces. Exact-size paper is also subject to clipping. Users should print at 100% scale and check actual results; this is not automatic physical printer calibration.
 - Empty or out-of-range active correction drafts block PDF and size-test creation, prevent saving old output, and are focused in the Output tab. A back-only invalid draft does not block single-sided output. Leaving a numeric field normalizes it to a tenth within the allowed bounds.
 - Correction inputs stay top-aligned across columns. Empty error messages occupy no space; invalid values show a wrapped message immediately beneath their own input without shifting the other input. Invalid inputs receive aria-invalid. The inline range note remains brief: ±10 mm for each correction, in 0.1 mm steps.
 - Daily weekday controls separate quick select actions from the seven individual weekday checkboxes. Quick actions reflect whether exactly all seven or exactly Monday–Friday are selected via aria-pressed; a custom subset leaves both unpressed. The current day count is exposed in Japanese and English.
-- Maintain defaults of 0 mm. Serialize all four values as settings format v4. Files of versions 1–3 migrate with zero corrections, and unreadable settings are not overwritten.
+- All four corrections default to 0 mm. They were introduced in settings v4 and remain in v5. Versions 1–3 migrate with zero corrections. Preserve unreadable settings.
 
-## 3. v1.0.0 release goal
+### v1.4.2 settings and navigation
+
+- Keep the native radio inputs, arrow keys, full tappable labels and visible keyboard focus. Use green highlighting and a check mark for the selected paper, refill type and illustrated layout. The selected phone tab uses the same background and a heavier icon and label. Keep tap targets at least 44 px and omit inset bars from selected controls.
+- Draw the preset papers at a common scale and rotate each miniature with its dimensions. Represent a custom paper with a dashed outline and fit large custom sizes within the available space. The faint grid behind the preview is a screen aid only.
+- Show the current date range or count beside Refill settings and in the collapsed content section. The shortcut opens the section and focuses its summary, leaving the software keyboard closed. Use whole years for yearly layouts, a unit count for undated layouts and page counts for Notes and Trackers.
+- Show the refill dimensions, layout, range when applicable and full content page count in PDF output. Keep the trial target separate. Suppress this summary while the size, range or count is invalid.
+- Display each preset and the selected custom size as width × height in the current orientation. Custom inputs always store portrait dimensions. Show each note layout’s current ruling interval using the same millimetre value as the preview and PDF.
+- At 600 px and below, show one white workspace panel on a light paper background with an opaque header and bottom bar. At 601–900 px, the preview scrolls with the single column. Only the wide, side-by-side layout pins the preview. A landscape print diagram fits both sides inside its column at phone widths.
+- Omit week start and adjacent dates on monthly lists. Hide the first-side selector for fixed spreads. Keep the choices when switching back.
+- Review inputs opens the relevant panel and disclosure and focuses the invalid field. A missing, reversed or overly distant end date points to the end field when the start is valid. Show weekday errors only after the daily date range is valid. Update error text when the language or active type changes without committing an invalid draft.
+
+### v1.4.2 preview, mobile output and holiday coverage
+
+- Refill trials keep the selected unit and any visible side filter. Print sheet trials reproduce one physical sheet with its original slots, blank faces, back rotation and print offsets. Bound trials use the visible content pages, adding the blank faces needed for the selected binding. Hidden side filters have no effect on these two views.
+- Freeze the trial before generation. Show its target before export and retain the original label and filename suffix after navigation. Use one-based `-trial-sheet-N` and `-trial-bound-N` suffixes alongside the existing refill naming scheme. A new selection can be printed without changing the date range or discarding a completed trial on navigation.
+- Label the full PDF action explicitly and reserve the download arrow for Save. When the current PDF is ready, highlight Save alone. After changing the trial target, restore the full PDF action and keep the previous trial available as a secondary action.
+- On screens up to 600 px wide, keep independent scroll positions for Settings, Preview and PDF output during the session. Restore focus without scrolling away from that position. Tapping the active tab again returns that tab alone to the top. Keep completion messages clear of the dock and show Save in place of the matching create action, even when switching from a full PDF to a trial. Identify the completed PDF below both actions and count content pages separately from sheets. Restore the action when the result is stale or a different trial is selected.
+- The [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists 2026 and 2027 in full. For 2028, include only the ten fixed dates and four Mondays determined by the holiday law and the National Foundation Day ordinance. Omit both equinox holidays pending the February 2027 publication. Recheck the complete list, including any substitute or intervening holidays, at that time.
+- With Japanese holidays enabled, display missing or partial coverage in Settings, Preview and PDF output, even when the date controls are collapsed. Include actual week boundaries, filtered daily dates, adjacent cells and mini calendars. Identify years that occur only in adjacent months. Suppress warnings for complete coverage, undated layouts, notes and purpose pages.
+
+## 3. Appearance and holiday data
 
 **Holidays / Style / UX**
 
 Add useful print appearance controls without turning the app into a free-form designer. The primary flow remains size → layout → content → print; lower-frequency appearance and persistence controls live in a secondary collapsible section.
 
-Japanese holidays are bundled only when verified against the Cabinet Office publication. v1.0.0 contains 2026 and 2027. Years outside bundled coverage are not estimated or generated. The official source notes that the following year's vernal/autumnal equinox dates are announced in February, so future years must be updated from the official publication rather than guessed.
+Use published Cabinet Office lists where available. Label partial years explicitly and include only dates fixed by law until the official list is published. See the v1.4.2 coverage rules above.
 
 Appearance choices must affect both the interactive preview and PDF renderer: Minimal / Classic / Tight Margins density, monochrome / Browser Kitty accent output, text size, ruling weight, physical page numbers, and weekly week numbers. Settings are stored only in local browser storage and can be reset with confirmation.
 
@@ -88,27 +108,27 @@ Appearance choices must affect both the interactive preview and PDF renderer: Mi
 1. Open the app locally or on a static host.
 2. Select A5, Bible, Mini 6, Davinci Pocket, Micro5, HB×WA5, or Custom.
 3. Select portrait or landscape.
-4. Choose Monthly, Yearly, Weekly, Daily, or Notes and its layout.
-5. For dated refills, set the month or day range and any weekday/week/hour options. For undated Monthly/Weekly/Daily, set 1–100 units. For Notes, set page count and pattern spacing.
-6. Enable verified Japanese holidays when needed and adjust optional appearance settings.
+4. Choose Monthly, Yearly, Weekly, Daily, Notes or Trackers and a layout.
+5. For dated refills, set the month or day range and applicable weekday, week and hour options. Choose 1–100 units for undated refills or 1–100 pages for Notes or Trackers. Set optional ruling under Page details.
+6. Enable Japanese holidays when needed, review coverage and adjust optional appearance settings.
 7. Configure ring-side margin, first-page side, and optional punch guides.
 8. Choose PDF output: Exact refill size, A4, or US Letter.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip. For A4 / Letter, set paper-edge margin and inspect actual front/back content, automatically selected paper orientation, rows/columns, sheets required, and optional crop guides.
 10. In duplex mode, prepend a blank front when the first content page is a left page, then append a blank back if needed. Explain blank faces separately from content-page counts.
 11. If the refill cannot fit at full size, show an error and do not enable print-sheet PDF creation.
-12. Inspect the refill, print-sheet, or duplex bound view; use direct navigation or enlarged preview. Create the full PDF or a distinctly named current-page/spread trial. Generation can be cancelled.
+12. Inspect the refill, print-sheet, or duplex bound view with direct navigation or enlarged preview. Create the full PDF or a distinctly named trial of the active selection. Generation can be cancelled.
 13. Optionally save a print-size test PDF containing a 100 mm reference line, a 50 × 50 mm box, a full-size refill outline when it fits, and paired alignment references for duplex.
 14. If any refill or print setting changes after generation, invalidate the old PDF and require regeneration. Empty or invalid active inputs also invalidate output, even while the preview retains the last valid settings. Recheck the actual inputs before create/save and before committing an asynchronous result. Any intervening active setting/draft edit invalidates an in-flight generation, including A → B → A changes.
 15. Change language between Japanese and English without reloading.
 
 
-## v1.0.0 holiday and appearance rules
+### Holiday and appearance rules
 
 - Saturday, Sunday, and Japanese holiday text colors are independently configurable and saved locally.
 - Holiday color takes precedence when a holiday falls on Saturday or Sunday.
 - Holiday names can be shown or hidden on Monthly, Weekly, and Daily layouts. Yearly mini calendars use color/emphasis only because their cells are intentionally compact.
 - The supplied Planner Refill Maker SVG is used for both `favicon.svg` and the app header icon.
-- Bundled Japanese holiday coverage: **2026 and 2027 only**.
+- Include the full published 2026 and 2027 lists and 14 statutory dates in 2028.
 - Source: Cabinet Office, Government of Japan, “National Holidays” / 「国民の祝日について」.
 - Runtime network requests are not used to retrieve holiday data.
 - Coverage is checked against dates actually rendered, including full-week spillover, visible adjacent-month cells, and mini calendars. If any rendered date is outside coverage, the UI says that data is unavailable and leaves those dates unmarked. Undated output shows neither holiday data nor a coverage warning.
@@ -233,7 +253,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Maximum selected month range: 60 months.
 - End must be equal to or later than start. Weekly and daily keep separate day ranges; Monthly/Yearly retain month controls. Shortcuts use the user's local current date, then calculations use UTC date-only values.
 - Date-only calendar calculations use UTC constructors/getters to avoid timezone/DST shifts.
-- Leap years and cross-year ranges must render correctly.
+- Leap years and cross-year ranges must render correctly. Include the year in daily navigation and trial labels when the selected period spans years.
 - The preview index is reset/clamped safely after range or refill-type changes.
 - An empty daily weekday selection or a range with no included days blocks output with visible guidance.
 - Undated Monthly/Weekly/Daily uses 1–100 units, preserving headings, time labels, ruling, and blank date fields. Spread units produce two content pages. No placeholder calendar dates, holiday names/colors, mini calendars, or week numbers may leak into preview/PDF/title/filename. Yearly and Notes ignore inactive date-mode fields.
@@ -261,8 +281,8 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - The app never reduces refill dimensions to force a fit. If neither paper orientation can contain one refill page, print-sheet output is blocked with an inline message.
 - Optional crop guides draw the exact outer rectangle of each refill plus short corner extensions where available.
 - The print-layout preview shows paper orientation, columns × rows, pages per sheet, and resulting sheet count.
-- Print-size test PDF uses A4 by default and US Letter when Letter output is selected. It contains a 100 mm line and 50 × 50 mm box plus a full-size refill outline when it fits. Duplex tests provide front/back alignment references and matching flip-edge instructions.
-- All print PDFs include guidance to print at 100% / Actual size and avoid Fit to page.
+- Print-size test PDF uses A4 by default and US Letter when Letter output is selected. It contains a 100 mm line and 50 × 50 mm box plus a full-size refill outline when it fits. Duplex tests provide front/back alignment references and matching flip-edge instructions. An exact-size test uses A4 with no hidden printer margin. Saving a test leaves a valid full or trial PDF available for download.
+- Help and the PDF output instructions explain how to print at 100% / Actual size and avoid Fit to page.
 - Crop guides stay within the paper bounds. Nonzero margins can reduce slot counts without shrinking refills: A5 on A4 has two slots at 0 mm and one at 5 mm.
 - Duplex output mirrors back-side slots according to long-edge / short-edge flip and consumes the same padded print sequence as exact output and previews.
 
@@ -285,8 +305,8 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Current unit, position, physical dimensions, selected layout, and generated page count are visible.
 - Navigation unit changes by refill type: month, year, or week.
 - Previous/next controls disable at range boundaries.
-- Direct unit navigation, individual spread-side inspection, and an enlarged native dialog are available. The enlarged view supports scrolling, Escape/backdrop/close dismissal, and focus restoration.
-- Preview modes are Refill, Print sheets, and Bound. Display indexes and modes are presentation state, excluded from saved settings and the PDF freshness signature; changing only the view does not invalidate a PDF.
+- Direct unit navigation, individual spread-side inspection, and an enlarged native dialog are available. The enlarged paper is a labeled region in the Tab order with visible focus and native arrow-key scrolling. Escape, backdrop and Close dismiss the dialog and restore focus.
+- Preview modes are Refill, Print sheets, and Bound. Show the duplex setup hint only when Bound is unavailable. Keep the selected page and view out of saved settings and the PDF freshness signature so navigating does not invalidate a PDF.
 - Left/Right arrow navigation is available when focus is not inside an input and the help dialog is closed.
 - Desktop: settings and preview are side by side and preview remains sticky. Preview controls share a compact row when the panel is wide enough. The preview stage fits the remaining viewport height, reserving room for controls, the explanatory note, and the mobile dock. Landscape paper uses its natural height without a tall empty stage; very short windows retain a usable minimum and can scroll.
 - Smartphone: the adapted canonical bottom bar switches between Settings, Preview, and PDF output at 600 px and below; only the active page is shown. Preserve entered values and make errors reachable across tabs. Bottom safe-area spacing prevents controls from being covered. No page-level horizontal scrolling is allowed.
@@ -299,6 +319,7 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - CSP keeps `connect-src 'none'`.
 - Language preference and planner configuration may be stored locally in browser storage.
 - Saved settings contain configuration only; no generated PDF bytes or calendar files are persisted.
+- Release PDF download URLs on page exit. If Back or Forward restores the live page, Save must still download the same in-memory PDF when the settings are valid and unchanged.
 - A confirmed reset replaces the saved planner configuration with defaults. If browser storage is unavailable, defaults still apply in memory and a persistence warning remains visible.
 - Holiday, appearance, ring, and print settings are part of the generated PDF signature, so changing them invalidates stale output.
 
@@ -310,13 +331,13 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Radio semantics for size/orientation/refill/layout/week-start choices.
 - Roughly 44 px touch targets for primary controls.
 - Only layout choices relevant to the selected refill type are shown.
-- Hour controls appear for Weekly Vertical and Daily.
-- Adjacent-month toggle appears only for Monthly.
+- Show hour controls on timed Weekly Vertical and Daily layouts only when their time grid is enabled.
+- Offer adjacent-month dates only for dated monthly grids.
 - Help dialog scrolls fully on narrow/short viewports.
 - About this app is a collapsible section at the bottom of Help on desktop and smartphones, showing the version, MIT license and generation date (UTC) in a simple list. The complete project MIT copyright and license text is available offline in a nested disclosure and matches LICENSE. Dependency counts remain internal metadata rather than user-facing information. The header has no version badge. The desktop footer shows the version, MIT license and GitHub repository link; the footer is hidden at the smartphone breakpoint (600 px and below).
 - Header typography, icon size and language/Help actions retain the planner workspace width. The app name is the page's primary heading; there is no separate hero heading. A short localized description explains planner-sized PDF calendar and note pages. The local-processing shield badge remains visible on desktop and hidden on phones.
 - The live settings summary is a five-row definition list; size and physical dimensions share one row. Print guidance uses plain text separated from controls, while clipping warnings remain visually distinct. Long values wrap without horizontal overflow.
-- Japanese and English strings fit at 360 px width.
+- Fit Japanese and English controls at 320 px through desktop widths.
 - Invalid date/time ranges produce inline guidance. Empty numeric drafts remain invalid on blur; finite numeric values retain the existing range normalization.
 - PDF readiness validates only applicable fields: custom size only for Custom, month/day dates only for the active dated type, weekday selection only for dated Daily, undated count only for undated Monthly/Weekly/Daily, note count only for Notes, hours only for Daily / Weekly Vertical, paper-edge margin only for imposed output, and manual ring margin only in Manual mode.
 - Print-size test validity depends on dimensions. It must not download stale results if settings change or dimensions become invalid during generation.
@@ -325,7 +346,9 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 
 Current stable desktop and mobile Chromium, Firefox, and Safari where the template itself is supported. Direct `file://` opening remains a distribution requirement.
 
-## 22. v1.0.0 acceptance criteria
+## 22. Historical v1.0.0 acceptance criteria
+
+These record the original release. Current behavior and coverage are specified in section 2.
 
 - App metadata reports version 1.0.0.
 - All v0.7.0 Monthly / Yearly / Weekly / Daily / Notes, ring margin, exact-size PDF, imposition, crop-guide, and duplex behavior remains available.
@@ -339,7 +362,7 @@ Current stable desktop and mobile Chromium, Firefox, and Safari where the templa
 - Text size can switch among Small / Standard / Large / X-Large / Max in preview and PDF output.
 - Ruling can switch between Light / Standard in preview and PDF output.
 - Optional physical page numbers appear in sequential order in preview and exported logical pages.
-- Optional week numbers appear on weekly headings using the selected week-start convention.
+- Optional week numbers follow the selected week start. The week containing January 1 is W1 of the new year, including when it begins in December. Weekly headings spanning New Year show both years.
 - Appearance controls live in a secondary collapsible `見た目 / Appearance` section and do not interrupt the primary size → layout → content → print flow. Settings continue to persist locally within that section.
 - Settings automatically restore from local browser storage after reload, including nested layout choices.
 - Reset settings asks for confirmation, replaces saved planner settings with defaults, and restores the language-appropriate default holiday state.
@@ -403,22 +426,23 @@ Current stable desktop and mobile Chromium, Firefox, and Safari where the templa
 
 - The Appearance section offers **Save settings (.settings.json)** and **Load settings (JSON)** in Japanese and English. There is no named-preset manager or remote storage.
 - Save uses the editable PDF filename stem plus `.settings.json`, with the existing filename sanitization. Invalid active drafts block saving; inactive drafts use the last committed valid setting.
-- New files use `{ "app": "planner-refill-maker", "formatVersion": 2, "settings": { ... } }`. Every version-2 field is required. The allowlist adds paper-edge margin, date mode, undated count, separate weekly/daily start/end dates, and daily weekday selection to the original settings.
+- Export `{ "app": "planner-refill-maker", "formatVersion": 5, "settings": { ... } }`. Accept versions 1–5. Version 2 added day ranges, weekday selection, paper-edge margin and undated settings. Version 3 added page options and personal dates, v4 print corrections and v5 the tracker layout and count. Validate against the declared version before migrating.
 - Version-1 files remain supported and must contain every original version-1 field. Validate them strictly before migration: margin defaults to 0, date mode to dated, weekday selection to all days, and weekly/daily ranges expand the original start/end months to their first/last days. Unsupported versions and malformed legacy inputs remain errors; migration must not silently replace old periods with today's dates.
 - Files exclude language preference, filename, derived base geometry, navigation position, runtime flags, Blob URLs, and PDF contents. Extra unrecognized fields are ignored and never spread into state.
 - Maximum selected size: **64 KiB**, checked before reading and again against UTF-8 text size. Unsupported app/version, malformed JSON, wrong types/enums, missing fields, invalid layout/type pairs, colors, numeric bounds, date ranges, or hour relationships reject the complete file without changing current settings, local storage, or generated PDF. Values are not clamped during import.
 - Named dimensions always come from the built-in PRESETS table. Custom base dimensions come from validated width/height; landscape swaps only effective dimensions. Stale legacy baseWidth/baseHeight can never override either source.
+- File imports require all layout keys present in the declared version. A dated Daily file must select at least one weekday in its range. Inactive weekday filters can remain outside the saved range.
 - A shared decoder handles legacy local browser settings, permitting missing known fields and nested layout entries to use defaults. Invalid stored settings fall back visibly to defaults. Original unreadable records are preserved and autosave pauses until an explicit reset or confirmed import. Storage read/write failures are shown honestly; file save/load remains usable in memory.
 - After validation, a keyboard-operable native confirmation dialog shows size, physical dimensions, orientation, layout, and period or note-page count. Cancel, Close, Escape, and backdrop dismissal preserve the current setup/PDF. Focus starts on Cancel and returns to the trigger; the mobile sheet and short-view body remain scrollable with safe-area padding.
-- Only confirmation replaces settings, synchronizes controls, clears obsolete field errors, resets preview position, and invalidates the PDF and both pending PDF generation paths, even for identical values. The PDF must be generated again explicitly.
+- Only confirmation replaces settings, synchronizes controls, clears obsolete field errors, resets preview position, and invalidates the PDF and both pending PDF generation paths, even for identical values. Confirmed imports and resets return to the first refill, restore both sides of a spread, and reset the print sheet and bound positions. Personal date actions must target the newly loaded records even if the file matches the current setup. The PDF must be generated again explicitly.
 - New file selections, intervening settings edits/reset, and page exit invalidate pending file reads/confirmations. Inputs reset after selection so the same file can be chosen again. Stale reads cannot overwrite newer state or status.
 - Required automated verification runs the real application event handlers and PDF writer on source, checked-in standalone, readable build, and the byte-verified expanded self-extract payload. Browser raster output, real mobile/keyboard behavior, and physical print accuracy still require browser/device testing; the Node DOM/Canvas adapter cannot establish those results.
 
-## v1.0.1 header contract
+## Header and language
 
 - The language button shows its target as `EN` in Japanese and `JA` in English, with matching localized title and accessible name: `英語に切り替え` / `Switch to Japanese`.
-- Header version is `v` plus the canonical `app.config.json` version; Help controls retain localized titles and accessible names.
-- Language changes preserve settings and filename, and retain the existing requirement to regenerate the localized PDF after a language change. The stale-output notice follows subsequent language changes without replacing later generation errors. Privacy remains `完全ローカル処理` / `Fully local processing`.
+- The header has no version badge as of v1.4.1. Help and the desktop footer report the version from `app.config.json`. Keep localized Help titles and accessible names.
+- Language changes preserve settings and filename, and retain the existing requirement to regenerate the localized PDF after a language change. The stale-output notice follows subsequent language changes without replacing later generation errors. The privacy label reads `完全ローカル処理` / `Fully local processing`. Ignore an unsupported stored language and use the normal startup language selection.
 
 ## v1.0.2 icon consistency
 
@@ -430,12 +454,12 @@ Current stable desktop and mobile Chromium, Firefox, and Safari where the templa
 
 - While any native modal is open, both document scroll containers (`html` and `body`) use `:has(dialog:modal)` to pause background scrolling. Closing the last modal restores ordinary page scrolling through CSS alone.
 - Preserve the existing Help and confirmation dialog sizes, fixed headers, internal scroll regions, safe-area padding, native dismissal/focus behavior, and the local-processing shield badge.
-- Help explains background locking and internal scrolling in Japanese and English. Settings, calendar/PDF rendering, import/export, and persistence behavior are unchanged.
+- Keep the last Help item and the full license reachable by scrolling inside the dialog in both languages.
 - `tests/modal-scroll.test.mjs` guards modal-state rules, dialog structure, and dismissal contracts without freezing unrelated application code. `PLANNER_HTML` accepts a template, readable release, or gzip self-extract wrapper. The repository check discovers this test, and the canonical runtime runner repeats it on the checked-in standalone, readable build, and byte-verified restored payload.
 
-## v1.1.0 acceptance criteria
+## Regression and browser acceptance criteria
 
-- Canonical metadata and header fallback report 1.1.0. Earlier supported layouts, sizes, settings files, language switching, and local-only distribution remain available.
+- The version in Help and the desktop footer matches canonical metadata. Earlier layouts, sizes, settings files, language switching and local-only distribution remain available.
 - Left-first spreads and single pages have correct physical front/back order in exact and imposed duplex output. Right-first pages retain their starting side; padding is explained and never changes logical page numbers.
 - Full export, current-page/spread trial, count estimates, print-sheet preview, and bound preview consume the same physical planning helpers. Trial output is clearly named and identified without mutating the selected date range.
 - Margin changes affect fit and placement at original physical scale, with field validation and migration coverage.

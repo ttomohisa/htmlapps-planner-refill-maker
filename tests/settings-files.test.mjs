@@ -78,6 +78,69 @@ test('load previews summary then applies atomically, clears errors/PDF and prese
   assert.equal(h.get('settingsFileInput').value,'');
   await h.run(()=>h.app.createPdf()); assert.match(await h.app.generatedPdf.blob.text(),/\/MediaBox \[0 0 453\.5433 284\.8819\]/);
 });
+test('reloading identical personal dates reconnects the delete action to the imported records',async()=>{
+  const h=loadPlanner();
+  await h.input('personalName','Birthday'); await h.input('personalDate','2027-02-11');
+  await h.get('personalSave').click();
+  const data=await save(h);
+  assert.equal(data.settings.refillOptions.personalDates.length,1);
+  const pending=load(h,data); await confirm(h); await pending;
+  const remove=h.get('personalList').children[0].children[2].children[1].click();
+  await confirm(h); await remove;
+  assert.equal(h.app.state.refillOptions.personalDates.length,0);
+  assert.equal(JSON.parse(h.storage.get(KEY)).refillOptions.personalDates.length,0);
+});
+
+test('only confirmed import or reset clears physical preview positions and the trial side',async()=>{
+  const h=loadPlanner(undefined,{savedSettings:{startMonth:'2027-01',endMonth:'2027-09',duplexMode:'long'}});
+  await h.radio('layout','monthly-spread');
+  const data=await save(h);
+  const select=(key,value)=>h.input(key,value,'change');
+  await select('spreadSide','right');
+  for(const mode of ['refill','bound','sheets']){
+    await select('previewMode',mode); await select('previewJump','6');
+    assert.equal(h.get('previewJump').value,'6');
+  }
+  const oldLabel=h.get('trialScopeLabel').textContent;
+  const cancel=load(h,data); await confirm(h,'appConfirmCancel'); await cancel;
+  assert.equal(h.get('trialScopeLabel').textContent,oldLabel);
+  const pending=load(h,data); await confirm(h); await pending;
+  assert.equal(h.get('previewMode').value,'refill');
+  assert.equal(h.get('spreadSide').value,'both');
+  assert.match(h.get('trialScopeLabel').textContent,/January 2027.*Both pages/);
+  for(const mode of ['refill','bound','sheets']){
+    await select('previewMode',mode); assert.equal(h.get('previewJump').value,'0');
+  }
+  await select('previewJump','6');
+  const reset=h.get('resetSettingsButton').click(); await confirm(h); await reset;
+  assert.equal(h.get('previewMode').value,'refill');
+  await select('previewMode','sheets'); assert.equal(h.get('previewJump').value,'0');
+});
+
+test('imports require original layout keys and at least one matching date for active dated daily refills',async()=>{
+  const h=loadPlanner(),data=await save(h);
+  await h.radio('refillType','notes'); await h.run(()=>h.app.createPdf());
+  const before=plain(h.app.state),pdf=h.app.generatedPdf.blob,storage=h.storage.get(KEY);
+  const reject=async doc=>{
+    const pending=load(h,doc); await h.drain();
+    assert.notEqual(h.get('appConfirmDialog').open,true);
+    await pending;
+    assert.deepEqual(plain(h.app.state),before);
+    assert.equal(h.app.generatedPdf.blob,pdf); assert.equal(h.storage.get(KEY),storage);
+  };
+  for(const formatVersion of [1,2,3,4]){
+    const doc=plain(data); doc.formatVersion=formatVersion;
+    delete doc.settings.layoutByType.weekly; await reject(doc);
+    await reject({...data,formatVersion,settings:{...data.settings,refillType:'purpose'}});
+  }
+  Object.assign(data.settings,{refillType:'daily',dailyStartDate:'2027-01-01',dailyEndDate:'2027-01-01',dailyWeekdays:[1]});
+  await reject(data);
+  for(const change of [{dateMode:'undated'},{refillType:'weekly'},{dailyWeekdays:[5]}]){
+    const pending=load(h,{...data,settings:{...data.settings,...change}});
+    await confirm(h,'appConfirmCancel'); await pending;
+  }
+});
+
 test('cancel, Escape and backdrop preserve setup and existing generated PDF',async()=>{
   const data=await saved(); data.settings.sizeKey='bible';
   for(const mode of ['button','escape','backdrop']){

@@ -5,6 +5,16 @@ import vm from 'node:vm';
 import { loadPlanner } from './helpers/planner-harness.mjs';
 
 const config = JSON.parse(fs.readFileSync('app.config.json', 'utf8'));
+test('unknown stored languages fall back to the browser locale without breaking startup', async () => {
+  for (const [language, savedLanguage, expected] of [['ja-JP', 'fr', 'ja'], ['en-US', 'ja-JP', 'en'], ['ja', 'en', 'en']]) {
+    const h = loadPlanner(undefined, { language, savedLanguage, savedSettings: { refillType: 'notes', notesCount: 1 } });
+    assert.equal(h.context.document.documentElement.lang, expected);
+    await h.run(() => h.app.createPdf());
+    assert.equal(h.app.generatedPdf.pageCount, 1);
+    assert.deepEqual(h.errors, []);
+  }
+});
+
 for (const initial of ['ja', 'en']) {
   test(`${initial}: header language targets, Help labels and canonical version preserve settings through a loaded roundtrip`, async () => {
     const h = loadPlanner(undefined, { language: initial, savedSettings: { sizeKey: 'a5', refillType: 'notes', notesCount: 2 } });
