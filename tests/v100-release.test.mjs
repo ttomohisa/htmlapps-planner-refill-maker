@@ -10,11 +10,11 @@ assert.match(config.version, /^1\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/, 'stable rele
 assert.doesNotMatch(source, /<span class="step-badge">v[^<]+<\/span>/, 'settings-card version badge must be removed');
 assert.doesNotMatch(source, /versionBadge|version-badge/, 'header version badge must be removed');
 assert.ok(source.includes(`id="footerVersion">v${config.version}</span>`), 'footer version fallback must match canonical metadata');
-assert.match(source, /<footer>[\s\S]*?MIT License[\s\S]*?href="https:\/\/github\.com\/ttomohisa\/htmlapps-planner-refill-maker"[\s\S]*?<\/footer>/);
+assert.match(source, /<footer data-bk-footer>[\s\S]*?MIT License[\s\S]*?href="https:\/\/github\.com\/ttomohisa\/htmlapps-planner-refill-maker"[\s\S]*?<\/footer>/);
 assert.doesNotMatch(source, /\.build-details\s*,\s*footer\s*\{\s*display:none/);
 assert.match(source, /@media \(max-width:600px\) \{[\s\S]*?footer \{ display:none; \}/);
-assert.match(source, /<details class="build-details">[\s\S]*?id="buildVersion"[\s\S]*?MIT License[\s\S]*?<\/details>/);
-const about = source.match(/<details class="build-details">([\s\S]*?)<\/details>/)[1];
+assert.match(source, /<details data-bk-about class="build-details">[\s\S]*?id="buildVersion"[\s\S]*?MIT License[\s\S]*?<\/details>/);
+const about = source.match(/<details data-bk-about class="build-details">([\s\S]*?)<\/details>/)[1];
 assert.match(about, /<span data-i18n="buildInfo">アプリ情報<\/span>/);
 assert.match(about, /<dl class="about-list">/);
 assert.match(about, /<dd id="builtAt">/);

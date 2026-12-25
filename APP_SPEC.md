@@ -470,3 +470,11 @@ These record the original release. Current behavior and coverage are specified i
 - Canonical PowerShell syntax/build/repository checks pass. Root standalone and both distribution variants share the tested application; self-extract restores readable HTML byte-for-byte.
 - Physical printer scaling/registration and untested browser engines are reported as limits, never implied by the Node Canvas adapter or Chromium QA.
 - Browser acceptance: in Japanese and English at desktop, 393 px phone width, and 393 × 252 px, wheel input outside Help or the settings confirmation must leave the background position unchanged. Internal scrolling must reach the final Help item and confirmation actions. Close, Cancel, Escape, backdrop dismissal, repeated opening, and normal scrolling after dismissal retain their existing behavior. These native layout/scroll results require browser verification beyond the Node contracts.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
