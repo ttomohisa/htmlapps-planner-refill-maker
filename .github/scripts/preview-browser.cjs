@@ -50,9 +50,11 @@ async function checkAbout(page, dialog, language) {
     node.closest('header,[role="banner"],.app-header,.mobile-header')?.innerText || '');
   assert.ok(!header.includes(version), 'Keep the release version outside the header');
   assert.match(await info.innerText(), /\d{4}-\d\d-\d\d \d\d:\d\d UTC/);
-  const desktop = page.viewportSize().width > 820;
-  assert.equal(await footer.isVisible(), desktop, 'Unexpected footer breakpoint');
-  if (desktop) {
+  const showInfo = page.viewportSize().width > 600;
+  assert.equal(await footer.isVisible(), showInfo, 'Unexpected footer breakpoint');
+  assert.equal(await page.locator('.page-intro').isVisible(), showInfo, 'Unexpected introduction breakpoint');
+  assert.equal(await page.locator('.local-badge').isVisible(), showInfo, 'Unexpected badge breakpoint');
+  if (showInfo) {
     assert.ok((await footer.innerText()).includes('v' + version), 'Footer and Help disagree');
     assert.match(await footer.innerText(), ja ? /アプリ本体|ライセンス/ : /App license|Licenses/);
   }
@@ -198,7 +200,7 @@ async function main() {
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
     try {
-      for (const [width, height] of [[320, 568], [390, 844], [1360, 900]]) {
+      for (const [width, height] of [[320, 568], [390, 844], [768, 980], [1360, 900]]) {
         try {
           await checkViewport(browser, url, HTML_SHA256, width, height);
         } catch (error) {
