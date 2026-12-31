@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,20 @@ function revisionOf(html) {
   return revision;
 }
 
+function checkSourceInputs(pinned, revision, cwd) {
+  // A rebase or squash can give the same inputs a new commit ID. If the
+  // original commit is unavailable, the full template comparison still runs.
+  const known = spawnSync('git', ['rev-parse', '--verify', '--quiet', pinned + '^{commit}'], { cwd });
+  if (known.status === 1) return;
+  assert.equal(known.status, 0, 'Could not look up the standalone source commit');
+  const changed = execFileSync('git', ['diff', '--name-only', pinned, revision, '--',
+    'src', 'assets/favicon.svg', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses',
+    'app.config.json', 'dependencies.json', 'dependencies.lock.json',
+    'build-standalone.ps1', 'scripts/expand-app-info.ps1', 'scripts/build-self-extract.ps1'
+  ], { cwd, encoding: 'utf8' });
+  assert.equal(changed, '', 'The standalone points to different build inputs: ' + changed);
+}
+
 function editableTemplate(html) {
   const manifest = JSON.parse(html.match(/const BUILD_MANIFEST = (.*);/)[1]);
   const built = new Date(manifest.generatedAtUtc).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
@@ -50,12 +64,7 @@ test('checked-in standalone contains the current source and built release stays 
   const pinned = revisionOf(root);
   assert.ok(pinned, 'Commit build inputs before generating the checked-in standalone');
   if (pinned !== revision) {
-    // A source archive has no Git history. A squash or shallow checkout can also
-    // put the generated file and its inputs in one commit, with a different ID.
-    if (revision) {
-      const recordedAt = execFileSync('git', ['log', '-1', '--format=%H', '--', file], { encoding: 'utf8' }).trim();
-      assert.equal(recordedAt, revision, 'The standalone points to a different source commit');
-    }
+    if (revision) checkSourceInputs(pinned, revision);
     const url = revision ? repository + '/tree/' + revision : repository;
     root = root.replace(`data-revision="${pinned}"`, `data-revision="${revision}"`)
       .replaceAll(repository + '/tree/' + pinned, url);
@@ -74,6 +83,10 @@ test('source links track build inputs, ignoring generated-only commits and falli
   fs.writeFileSync(template, 'data-bk-license <!--BK:VERSION--> data-revision="<!--BK:REV-->" <!--BK:SOURCELINK-->');
   const buildRevision = () => revisionOf(expandAboutSource(cwd));
   assert.equal(buildRevision(), '', 'Source archive');
+  if (spawnSync('git', ['--version']).error?.code === 'ENOENT') {
+    t.skip('Git is unavailable for the commit-history checks');
+    return;
+  }
   const git = (...args) => execFileSync('git',
     ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' }).trim();
   git('init', '--quiet');
@@ -84,6 +97,7 @@ test('source links track build inputs, ignoring generated-only commits and falli
   git('add', '.');
   git('commit', '-qm', 'Generated copy');
   assert.equal(buildRevision(), inputs);
+  checkSourceInputs(inputs, git('rev-parse', 'HEAD'), cwd);
   const extra = path.join(cwd, 'src/extra.html');
   fs.writeFileSync(extra, 'local');
   assert.equal(buildRevision(), '', 'Untracked source');
@@ -91,5 +105,7 @@ test('source links track build inputs, ignoring generated-only commits and falli
   fs.appendFileSync(template, 'modified');
   assert.equal(buildRevision(), '', 'Uncommitted source');
   git('commit', '-qam', 'Update inputs');
-  assert.equal(buildRevision(), git('rev-parse', 'HEAD'));
+  const updated = git('rev-parse', 'HEAD');
+  assert.equal(buildRevision(), updated);
+  assert.throws(() => checkSourceInputs(inputs, updated, cwd), /different build inputs/);
 });
