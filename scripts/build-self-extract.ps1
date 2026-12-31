@@ -203,6 +203,10 @@ $wrapper = @"
       document.open("text/html", "replace");
       document.write(html);
       document.close();
+
+      // Report the delivery format without changing the embedded HTML bytes.
+      const info = document.querySelector("[data-bk-info][data-variant]");
+      if (info) info.dataset.variant = "self-extract";
     };
 
     unpack().catch(fail);

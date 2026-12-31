@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const config = JSON.parse(await fs.readFile('app.config.json', 'utf8'));
+const repository = 'https://github.com/' + config.repository.owner + '/' + config.repository.name;
 const license = (await fs.readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n').trim();
 const entries = ['planner-refill-maker.html', 'dist/index.html', 'dist/index.self-extract.html'];
 const viewports = [{ width: 360, height: 780 }, { width: 768, height: 980 }, { width: 1280, height: 900 }];
@@ -127,42 +128,107 @@ async function checkMobileResult(page, triggerY) {
   assert.ok(positions.unobstructed && positions.bottom < positions.dockTop, JSON.stringify(positions));
   assert.equal(positions.focused, 'savePdfButton');
 }
-async function help(page) {
-  await page.locator('#helpButton').click();
+async function checkInfoVisibility(page) {
+  const { width } = page.viewportSize();
+  for (const selector of ['.page-intro', '.local-badge', '[data-i18n="localBadge"]', 'footer']) {
+    assert.equal(await page.locator(selector).isVisible(), width > 600, selector + ' at ' + width + 'px');
+  }
+  if (width > 600) {
+    assert.equal(await page.locator('#footerVersion').innerText(), 'v' + config.version);
+    assert.match(await page.locator('footer').innerText(), /MIT License[\s\S]*GitHub/);
+    assert.equal(await page.locator('footer a').getAttribute('href'), repository);
+  }
+}
+
+async function checkCopy(page, expected, ja) {
+  // Record only this page's writes. Deny the second one without touching the OS clipboard.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writes: [],
+      async writeText(text) {
+        this.writes.push(text);
+        if (this.writes.length > 1) throw new DOMException('Denied', 'NotAllowedError');
+      }
+    } });
+  });
+  const button = page.getByRole('button', { name: ja ? 'バージョン情報をコピー' : 'Copy version info', exact: true });
+  const selection = page.locator('[data-bk-select]');
+  assert.ok(await button.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-bk-info] [role=status]').innerText(), ja ? 'コピーしました' : 'Copied');
+  assert.ok(await selection.isHidden());
+  await page.keyboard.press('Enter');
+  await selection.waitFor({ state: 'visible' });
+  assert.deepEqual(await page.evaluate(() => navigator.clipboard.writes), [expected, expected]);
+  assert.equal(await selection.inputValue(), expected);
+  assert.ok(await selection.evaluate(el => {
+    const box = el.getBoundingClientRect(), body = el.closest('.dialog-body').getBoundingClientRect();
+    return el === document.activeElement && el.readOnly && el.selectionStart === 0 && el.selectionEnd === el.value.length &&
+      box.top >= body.top - 1 && box.bottom <= body.bottom + 1;
+  }), 'Manual copy must be focused, fully selected and in view');
+}
+
+async function help(page, entry) {
+  const ja = await page.locator('html').getAttribute('lang') === 'ja';
+  const trigger = page.locator('#helpButton');
+  await trigger.press('Enter');
   await checkVisible(page, '#helpDialog');
-  // Native details elements keep their open state when a dialog is closed.
-  // Open only if needed, so this helper works on both visits after switching locale.
-  const aboutDetails = page.locator('.build-details');
-  const about = aboutDetails.locator(':scope > summary');
-  if (!(await aboutDetails.evaluate(el => el.open))) {
-    await about.scrollIntoViewIfNeeded();
-    await about.click();
-  }
-  const version = page.locator('#buildVersion');
-  await version.waitFor({ state: 'visible' });
-  assert.equal((await version.innerText()).trim(), config.version);
-  const licenseDetails = page.locator('.license-details');
-  const full = licenseDetails.locator(':scope > summary');
-  if (!(await licenseDetails.evaluate(el => el.open))) {
-    await full.scrollIntoViewIfNeeded();
-    await full.click();
-  }
+  const about = page.locator('[data-bk-about]');
+  assert.equal(await about.evaluate(el => el.open), false);
+  assert.match(await page.locator('[data-i18n="helpAbout"]').innerText(),
+    ja ? /アプリ情報.*ソースコード.*バージョン情報をコピー/ : /About this app.*source code.*Copy version info/);
+  assert.equal(await about.locator(':scope > summary').innerText(), ja ? 'アプリ情報' : 'About this app');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await checkVisible(page, '#buildVersion');
+  assert.equal(await page.locator('#buildVersion').innerText(), config.version);
+  const { built, revision, variant } = await page.locator('[data-bk-info]').evaluate(el => ({ ...el.dataset }));
+  assert.match(built, /^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/);
+  assert.equal(await page.locator('#builtAt').innerText(), built);
+  assert.equal(variant, entry.endsWith('.self-extract.html') ? 'self-extract' : 'readable');
+  const source = page.locator('[data-bk-source]');
+  const url = revision ? repository + '/tree/' + revision : repository;
+  assert.equal(await source.getAttribute('href'), url);
+  assert.equal(await source.innerText(), url);
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   const notice = page.locator('#appLicenseText');
   await notice.waitFor({ state: 'visible' });
   assert.equal((await notice.textContent()).replace(/\r\n/g, '\n').trim(), license);
-  const geometry = await page.locator('#helpDialog .dialog-body').evaluate(el => {
-    el.scrollTop = el.scrollHeight;
-    const bounds = el.getBoundingClientRect();
-    const last = el.querySelector('#appLicenseText').getBoundingClientRect();
-    return { end: last.bottom <= bounds.bottom + 2, width: el.scrollWidth <= el.clientWidth + 1,
+  const geometry = await notice.evaluate(el => {
+    el.scrollIntoView({ block: 'end', behavior: 'instant' });
+    const body = el.closest('.dialog-body'), bounds = body.getBoundingClientRect();
+    const last = el.getBoundingClientRect().bottom;
+    return { end: last > bounds.top && last <= bounds.bottom + 2, width: body.scrollWidth <= body.clientWidth + 1,
       dialogFits: el.closest('dialog').getBoundingClientRect().bottom <= window.innerHeight + 1 };
   });
   assert.ok(geometry.end && geometry.width && geometry.dialogFits, JSON.stringify(geometry));
-  // Check native disclosure state without resetting the app between visits.
-  assert.equal(await aboutDetails.evaluate(el => el.open), true);
-  assert.equal(await licenseDetails.evaluate(el => el.open), true);
+  await page.keyboard.press('Tab');
+  assert.ok(await source.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  const expected = [config.name, 'v' + config.version, built, variant, revision].filter(Boolean).join(' / ');
+  await checkCopy(page, expected, ja);
   await page.keyboard.press('Escape');
   await page.locator('#helpDialog').waitFor({ state: 'hidden' });
+  await page.locator('[data-bk-about][open]').waitFor({ state: 'detached' });
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
+}
+
+async function checkAppInfo(page, entry) {
+  const viewport = page.viewportSize();
+  await checkInfoVisibility(page);
+  await help(page, entry);
+  if (viewport.width === 360) {
+    for (const width of [600, 601]) {
+      await page.setViewportSize({ width, height: 980 });
+      await checkInfoVisibility(page);
+      await checkOverflow(page, width + 'px');
+    }
+    await page.setViewportSize({ width: 393, height: 252 });
+    await help(page, entry);
+    await page.setViewportSize(viewport);
+  }
 }
 try {
   for (const entry of entries) {
@@ -185,8 +251,6 @@ try {
         await page.waitForFunction(() => document.querySelector('#mobileSettings span').textContent.trim().length > 0);
         assert.equal(await page.locator('h1').count(), 1);
         assert.equal(await page.locator('#versionBadge').count(), 0);
-        assert.equal(await page.locator('footer').isVisible(), !mobile);
-        assert.equal(await page.locator('.local-badge').isVisible(), !mobile);
         const privacyLabel = page.locator('[data-i18n="localBadge"]');
         assert.equal(await privacyLabel.textContent(), '完全ローカル処理');
         if (mobile) {
@@ -196,7 +260,7 @@ try {
         await checkOverflow(page, label + ' Japanese settings');
         await checkPaperChoices(page);
         await checkSummary(page);
-        await help(page);
+        await checkAppInfo(page, entry);
 
         // Switch language using the real UI, then verify the same workflow.
         await page.locator('#languageButton').click();
@@ -204,7 +268,7 @@ try {
         assert.equal(await privacyLabel.textContent(), 'Fully local processing');
         await checkSummary(page);
         await checkOverflow(page, label + ' English settings');
-        await help(page);
+        await checkAppInfo(page, entry);
 
         // A short actual PDF generation keeps the test fast.
         await page.locator('label[for="typeNotes"]').click();

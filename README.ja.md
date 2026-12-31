@@ -84,7 +84,7 @@ GitHub Pagesから最初のHTMLを読み込んだ後、カレンダー生成・�
 
 使い方・確認ダイアログを開いている間は背景のスクロールが止まります。画面の高さが低い場合も、ダイアログ内をスクロールして最後まで確認できます。
 
-パソコン・スマートフォンともに「使い方と注意事項」の下部にある **アプリ情報** でバージョン、ライセンス、生成日時（UTC）を確認できます。「ライセンス全文」を開くと、オフラインでもMITの著作権表示とライセンス全文を読めます。パソコンではフッターにもバージョン、MIT License、GitHubへのリンクを表示します。スマートフォンではフッターを表示しません。
+画面幅が600pxを超えると、導入文の横に **完全ローカル処理** のバッジ、フッターにバージョン、MIT License、GitHubへのリンクを表示します。600px以下では導入文とバッジ、フッターを非表示にします。「使い方と注意事項」の下部にある **アプリ情報** は画面幅にかかわらず開けます。
 
 ### 設定を再利用する
 
@@ -148,7 +148,7 @@ GitHub Pagesでは最初のHTML取得時に通信が必要です。オフライ�
    └─ index.self-extract.html
 ```
 
-WindowsではPowerShellとNode.js 22以降を用意します。ビルド前にスクリプトを検査してください。
+WindowsではPowerShellとNode.js 22以降を用意します。同梱HTMLを更新する場合は、先にソースの変更をコミットしてください。ビルドに使うファイルを最後に変更したコミットへのリンクが入ります。これらのファイルに未コミットの変更がある場合やGit履歴がない場合は、リビジョンを省略し、リポジトリへのリンクを表示します。
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-powershell-syntax.ps1
@@ -156,7 +156,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 Copy-Item -Path .\dist\index.html -Destination .\planner-refill-maker.html
 ```
 
-同梱版を更新したら、リポジトリの検査を実行します。
+リポジトリの検査を実行し、再生成した同梱HTMLを別のコミットにまとめます。
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-repository.ps1
@@ -194,4 +194,4 @@ Copyright © 2026 ttomohisa
 
 ## バージョンとライセンス
 
-ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下のときも同じ場所から開けます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。
+ヘルプの **アプリ情報** では、オフラインでもMITライセンス全文とソースコードの入手先を確認できます。**バージョン情報をコピー** で、アプリ名、バージョン、生成日時（UTC）、配布形式（通常版は `readable`、自己展開版は `self-extract`）と、取得できた場合はソースのリビジョンをコピーできます。ブラウザーがコピーを許可しない場合は、同じ文字列が選択された状態で表示されるので、手動でコピーしてください。入力内容やファイル名、ファイルパスは含みません。

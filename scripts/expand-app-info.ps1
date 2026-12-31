@@ -43,13 +43,18 @@ if ($repo) {
     $project = "https://github.com/$repo"
     # A downloaded source tree may have no Git metadata. Do not guess a tag.
     if ((Test-Path -LiteralPath (Join-Path $base '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
-        $head = git -C $base rev-parse --verify HEAD 2>$null
-        if ($LASTEXITCODE -eq 0 -and $head -match '^[0-9a-f]{40}$') {
-            $paths = @('src', 'scripts', 'tools', 'LICENSE', 'LICENSE-MIT', 'THIRD_PARTY_NOTICES.md', 'licenses', 'app.config.json', 'dependencies.json', 'dependencies.lock.json', 'build-standalone.ps1', 'build-offline.ps1', 'vendor', 'assets', 'experiments/insertion-poc', '*.lock.json')
-            $changes = git -C $base diff --numstat --ignore-cr-at-eol HEAD -- @paths
+        # Committing the generated standalone must not change its own source link.
+        $paths = @(
+            'src', 'assets/favicon.svg', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses',
+            'app.config.json', 'dependencies.json', 'dependencies.lock.json',
+            'build-standalone.ps1', 'scripts/expand-app-info.ps1', 'scripts/build-self-extract.ps1'
+        )
+        $commit = git -C $base log -1 --format=%H -- @paths 2>$null
+        if ($LASTEXITCODE -eq 0 -and $commit -match '^[0-9a-f]{40}$') {
+            $changes = git -C $base diff --numstat --ignore-cr-at-eol $commit -- @paths
             if ($LASTEXITCODE -eq 0 -and !$changes) {
                 $untracked = git -C $base ls-files --others --exclude-standard -- @paths
-                if ($LASTEXITCODE -eq 0 -and !$untracked) { $revision = $head }
+                if ($LASTEXITCODE -eq 0 -and !$untracked) { $revision = $commit }
             }
         }
     }

@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Resolve the source commit behind the generated HTML.
 
       - name: Validate PowerShell syntax and encoding
         shell: powershell

@@ -189,7 +189,7 @@ jobs:
             head_sha: process.env.HEAD_SHA, status: 'completed', conclusion: success ? 'success' : 'failure',
             details_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             output: {title: success ? 'Public preview checks passed' : 'Public preview checks failed',
-              summary: `Published HTML and Playwright checks in Chromium, Firefox and WebKit (320, 390 and 1360 px): ${result}.`}});
+              summary: `Published HTML and Playwright checks in Chromium, Firefox and WebKit (320, 390, 768 and 1360 px): ${result}.`}});
       env:
         HEAD_SHA: ${{ needs.resolve.outputs.sha }}
         VERIFY_RESULT: ${{ needs.verify.result }}
