@@ -84,7 +84,7 @@ The default printer margin is **0 mm**, preserving the existing maximum-fit layo
 
 Help and confirmation dialogs pause background scrolling while open. Scroll inside the dialog to reach all content, including on short screens.
 
-**About this app** at the bottom of **How to use & notes** shows the version, license and build date (UTC) on desktop and phones. Expand **Full license text** to read the complete MIT notice offline. The desktop footer also shows the version, MIT license and GitHub link; it is hidden on phones.
+Above 600 px, the introduction includes the **Fully local processing** badge, and the footer shows the version, MIT license and GitHub link. At 600 px and below, both the introduction and the footer are hidden. **About this app** at the bottom of **How to use & notes** is available at every width.
 
 ### Reuse a setup
 
@@ -148,7 +148,7 @@ The build uses these files.
    └─ index.self-extract.html
 ```
 
-On Windows, use PowerShell and Node.js 22 or newer. Run the syntax and encoding check before building.
+On Windows, use PowerShell and Node.js 22 or newer. To update the checked-in HTML, commit the source changes first. The build links to the last commit that changed a build input. With uncommitted inputs or no Git history, it links to the repository and omits the revision.
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-powershell-syntax.ps1
@@ -156,7 +156,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 Copy-Item -Path .\dist\index.html -Destination .\planner-refill-maker.html
 ```
 
-After updating the standalone copy, run the repository checks.
+Run the repository checks, then commit the regenerated HTML separately.
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-repository.ps1
@@ -194,4 +194,4 @@ Licensed under the [MIT License](LICENSE).
 
 ## Version and licensing
 
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.
+Open **About this app** to find the source address and read the full MIT license offline. **Copy version info** copies the app name, version, UTC build time, distribution format (`readable` or `self-extract`) and source revision when available. If the browser blocks copying, the same text is selected for you to copy manually. It excludes your entries, filenames and file paths.

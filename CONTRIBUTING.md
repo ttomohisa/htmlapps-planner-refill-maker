@@ -15,7 +15,7 @@
 
 1. Update `APP_SPEC.md` before changing behavior.
 2. Modify `src/index.template.html`, configuration, or build scripts.
-3. Regenerate `planner-refill-maker.html` from `dist/index.html` after building. Make app edits in the source template.
+3. Commit build inputs before regenerating `planner-refill-maker.html` from `dist/index.html`. Commit the generated file separately so its source link points to the original inputs.
 4. For dependency changes, use `scripts/sync-dependency-lock.ps1` / `scripts/update-dependency.ps1` and review upstream release notes. Scheduled dependency Issues are notifications, not approval to upgrade.
 5. Run `scripts/check-powershell-syntax.ps1` before the build and `scripts/check-repository.ps1`. Follow [the build steps](README.md#development-and-build-layout) and [offline checks](VERIFY_OFFLINE.md).
 6. Review `dist/build-size-report.json` for unexpected size growth.

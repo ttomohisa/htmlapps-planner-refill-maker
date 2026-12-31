@@ -334,8 +334,9 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 - Show hour controls on timed Weekly Vertical and Daily layouts only when their time grid is enabled.
 - Offer adjacent-month dates only for dated monthly grids.
 - Help dialog scrolls fully on narrow/short viewports.
-- About this app is a collapsible section at the bottom of Help on desktop and smartphones, showing the version, MIT license and generation date (UTC) in a simple list. The complete project MIT copyright and license text is available offline in a nested disclosure and matches LICENSE. Dependency counts remain internal metadata rather than user-facing information. The header has no version badge. The desktop footer shows the version, MIT license and GitHub repository link; the footer is hidden at the smartphone breakpoint (600 px and below).
-- Header typography, icon size and language/Help actions retain the planner workspace width. The app name is the page's primary heading; there is no separate hero heading. A short localized description explains planner-sized PDF calendar and note pages. The local-processing shield badge remains visible on desktop and hidden on phones.
+- About this app is a collapsible section at the bottom of Help at every width, showing the version, MIT license and generation date (UTC) in a simple list. The complete project MIT copyright and license text is available offline in a nested disclosure and matches LICENSE. Dependency counts remain internal metadata. The header has no version badge.
+- Header typography, icon size and language/Help actions retain the planner workspace width. The app name is the page's primary heading. Omit a separate hero heading. A short localized description explains planner-sized PDF calendar and note pages.
+- Above 600 CSS px, show the introduction with its local-processing shield badge and the footer with the version, MIT license and GitHub repository link. Hide the introduction, badge and footer together at 600 px and below.
 - The live settings summary is a five-row definition list; size and physical dimensions share one row. Print guidance uses plain text separated from controls, while clipping warnings remain visually distinct. Long values wrap without horizontal overflow.
 - Fit Japanese and English controls at 320 px through desktop widths.
 - Invalid date/time ranges produce inline guidance. Empty numeric drafts remain invalid on blur; finite numeric values retain the existing range normalization.
@@ -459,7 +460,7 @@ These record the original release. Current behavior and coverage are specified i
 
 ## Regression and browser acceptance criteria
 
-- The version in Help and the desktop footer matches canonical metadata. Earlier layouts, sizes, settings files, language switching and local-only distribution remain available.
+- Check the introduction, badge and footer together at 360, 600, 601, 768 and 1280 px in both languages. The version in Help and the visible footer matches canonical metadata. Earlier layouts, sizes, settings files, language switching and local-only distribution remain available.
 - Left-first spreads and single pages have correct physical front/back order in exact and imposed duplex output. Right-first pages retain their starting side; padding is explained and never changes logical page numbers.
 - Full export, current-page/spread trial, count estimates, print-sheet preview, and bound preview consume the same physical planning helpers. Trial output is clearly named and identified without mutating the selected date range.
 - Margin changes affect fit and placement at original physical scale, with field validation and migration coverage.
@@ -473,8 +474,8 @@ These record the original release. Current behavior and coverage are specified i
 
 ## Offline application information
 
-- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
-- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
-- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
-- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep the app title, language switch and Help in the header. Follow section 20 for the footer and badge. Finish Help with a collapsed **アプリ情報 / About this app** section. Explain how to find the source address and copy version details. The address stays readable offline and opens only at the user's request.
+- The checked-in HTML, release builds and Pages use the most recent commit affecting build inputs in the available Git history. Pin the source link to `/tree/<revision>` when the inputs match that commit. With modified inputs or no Git metadata, leave the revision empty and link to the repository. Never guess a release tag. Generate the checked-in HTML after committing the inputs.
+- Copy only the public app name, version, UTC build time, distribution format and source revision when available. The readable HTML uses `readable`. The loader restores identical bytes and sets `self-extract` only in the live document after unpacking. Never infer the format from a filename or URL.
+- If clipboard access fails, select the same text for manual copying. Never read the clipboard or include file paths or user input. Test both languages with a keyboard in an offline browser, including at 393 × 252 px. The last line of the license, copy button and selection must be reachable. Escape closes Help and returns keyboard focus to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

@@ -5,7 +5,7 @@
 3. Open browser developer tools and clear the Network panel.
 4. Enable offline mode or disconnect the device.
 5. Reload the local HTML.
-6. On desktop, check the shield label in both languages (`完全ローカル処理` and `Fully local processing`). On phones, check the offline instructions in Help. Exercise the refill, sheet and bound previews, trial output, settings import and full PDF export.
+6. Check both languages at 600, 601 and 768 px. The introduction, shield (`完全ローカル処理` / `Fully local processing`) and version footer should appear together above 600 px. Check the offline instructions in Help. Exercise the refill, sheet and bound previews, trial output, settings import and full PDF export.
 7. Confirm the app initiates no external requests after loading and produces no console errors.
 8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
 9. Change an active setting during PDF generation and confirm that the old PDF cannot be saved.
@@ -32,7 +32,7 @@ For GitHub Pages, one initial request downloads the HTML. Clear the Network pane
 Repeat in Japanese and English on desktop, a 393 px wide phone viewport, and a 393 × 252 px short viewport for both release variants:
 
 1. Open Help, note the document scroll position, and wheel outside the dialog. The background must not move.
-2. Expand About and the full MIT license. Scroll to the last line and verify that Close stays reachable. Check Close, Escape, backdrop dismissal and repeated opening.
+2. Use Tab and Enter to expand About and the full MIT license. Scroll to the last line and verify that Close stays reachable. Check the source URL without opening it. Copy version info and confirm the correct format (`readable` or `self-extract`) and no private input or paths. Deny clipboard access and verify the same text is selected in view. Check Close, Escape, backdrop dismissal and repeated opening.
 3. Under Appearance, open Reset settings and repeat the outside-wheel check. Scroll internally until Cancel and the confirmation action are reachable. Use Cancel, Close, Escape, and the backdrop without changing settings.
 4. Check that focus returns to the trigger and ordinary page scrolling resumes after dismissal. Repeat while the page is already scrolled down.
 5. A validated settings-file replacement uses the same confirmation shell; verify its longer summary remains fully reachable and cancellation preserves the current setup and PDF.
