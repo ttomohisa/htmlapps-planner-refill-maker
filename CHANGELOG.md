@@ -4,10 +4,15 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.3] - 2027-01-02
+
 ### Fixed
 - Restore the local-processing badge and footer at tablet widths. They now hide with the introduction at 600 px and below.
 - Keep Help open when using the keyboard to expand the license or copy version details. Bring the manual copy field into view on short screens.
 - Pin the checked-in HTML to its source commit and include the actual distribution format when copying version information. The self-extracting file still restores the readable HTML byte-for-byte.
+- Keep the enlarged preview open when activating zoom controls with Enter or Space.
+- Show and enforce the manual ring-margin limit for the selected paper width; preserve old settings until corrected rather than silently shrinking the margin.
+- Use five physically spaced guide marks on portrait Micro5 refills and a center tick on landscape Micro5.
 
 ## [1.4.2] - 2026-12-21
 

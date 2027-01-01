@@ -59,6 +59,45 @@ test('enlarged preview zoom adjusts actual page geometry without touching PDF/se
   assert.equal(getZoom(h),150,'fresh reopen defaults to a readable magnification');
 });
 
+test('keyboard-activated zoom controls stay open; only the backdrop, Escape and Close dismiss',async()=>{
+  for (const language of ['ja','en']) {
+    const h=loadPlanner(undefined,{language});
+    const trigger=h.get('enlargePreviewButton'),dialog=h.get('enlargedPreviewDialog');
+    dialog.getBoundingClientRect=()=>({left:8,top:8,right:312,bottom:560,width:304,height:552});
+    const actions=[
+      ['enlargedZoomIn',175],['enlargedZoomOut',150],['enlargedZoomValue',100],['enlargedZoomFit',null],
+    ];
+    trigger.focus();
+    await trigger.click();
+    for(const [id,zoom] of actions) {
+      const button=h.get(id);
+      button.focus();
+      await button.click();
+      // The native keyboard-generated click reaches the dialog with the
+      // descendant button as target and (0,0) as the pointer coordinates.
+      await dialog.emit('click',{target:button,clientX:0,clientY:0});
+      assert.equal(dialog.open,true,language+': '+id+' must not dismiss');
+      assert.equal(h.context.document.activeElement,button);
+      if (zoom!==null) assert.equal(getZoom(h),zoom);
+    }
+    // A click on the dialog itself is not a backdrop click if within its bounds.
+    await dialog.emit('click',{clientX:20,clientY:20});
+    assert.equal(dialog.open,true);
+    await dialog.emit('click',{clientX:1,clientY:1});
+    assert.equal(dialog.open,false);
+    assert.equal(h.context.document.activeElement,trigger);
+    await trigger.click();
+    await dialog.emit('cancel');
+    assert.equal(dialog.open,false);
+    assert.equal(h.context.document.activeElement,trigger);
+    await trigger.click();
+    await h.get('closeEnlargedPreview').click();
+    assert.equal(dialog.open,false);
+    assert.equal(h.context.document.activeElement,trigger);
+    assert.deepEqual(h.errors,[]);
+  }
+});
+
 test('Ctrl+wheel and trackpad-style modifier wheel zoom around the pointer; ordinary scroll does not',async()=>{
   const h=loadPlanner();
   await h.get('enlargePreviewButton').click();

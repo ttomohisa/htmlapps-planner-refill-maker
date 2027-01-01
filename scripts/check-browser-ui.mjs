@@ -215,6 +215,45 @@ async function help(page, entry) {
   assert.ok(await trigger.evaluate(el => el === document.activeElement));
 }
 
+async function checkEnlargedPreviewControls(page) {
+  const mobile = page.viewportSize().width <= 600;
+  await openTab(page, mobile, '#mobilePreview', '#previewPage');
+  const trigger = page.locator('#enlargePreviewButton'), dialog = page.locator('#enlargedPreviewDialog');
+  await trigger.press('Enter');
+  await checkVisible(page, '#enlargedPreviewDialog');
+  const value = page.locator('#enlargedZoomValue');
+  assert.equal(await value.innerText(), '150%');
+  for (const [id, key, zoom] of [
+    ['enlargedZoomIn', 'Enter', '175%'],
+    ['enlargedZoomOut', 'Space', '150%'],
+    ['enlargedZoomValue', 'Enter', '100%'],
+    ['enlargedZoomFit', 'Space', null],
+  ]) {
+    const button = page.locator('#' + id);
+    await button.press(key);
+    assert.ok(await dialog.isVisible(), id + ': keyboard activation closed the preview');
+    assert.ok(await button.evaluate(el => document.activeElement === el), id + ': lost focus');
+    if (zoom !== null) assert.equal(await value.innerText(), zoom);
+  }
+  await value.click();
+  await page.locator('#enlargedZoomIn').click();
+  assert.equal(await value.innerText(), '125%');
+  assert.ok(await dialog.isVisible());
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await trigger.evaluate(el => document.activeElement === el));
+  await trigger.press('Enter');
+  await checkVisible(page, '#enlargedPreviewDialog');
+  await page.mouse.click(1, 1);
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await trigger.evaluate(el => document.activeElement === el));
+  await trigger.press('Enter');
+  await page.locator('#closeEnlargedPreview').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await trigger.evaluate(el => document.activeElement === el));
+  await openTab(page, mobile, '#mobileSettings', '#settingsPage');
+}
+
 async function checkAppInfo(page, entry) {
   const viewport = page.viewportSize();
   await checkInfoVisibility(page);
@@ -261,6 +300,7 @@ try {
         await checkPaperChoices(page);
         await checkSummary(page);
         await checkAppInfo(page, entry);
+        await checkEnlargedPreviewControls(page);
 
         // Switch language using the real UI, then verify the same workflow.
         await page.locator('#languageButton').click();
@@ -269,6 +309,7 @@ try {
         await checkSummary(page);
         await checkOverflow(page, label + ' English settings');
         await checkAppInfo(page, entry);
+        await checkEnlargedPreviewControls(page);
 
         // A short actual PDF generation keeps the test fast.
         await page.locator('label[for="typeNotes"]').click();
