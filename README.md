@@ -176,7 +176,7 @@ The workflow creates a tag at the selected main-branch commit, includes the corr
 - `planner-refill-maker-v1.4.3.self-extract.html` — gzip self-extracting standalone app.
 - `SHA256SUMS.txt` — SHA-256 checksums of both HTML files.
 
-A retry can reuse the verified build rather than generate different bytes. If the exact tag, public Release, checksums and enabled Pages distribution already match, the workflow makes no changes. Conflicting or incomplete tags and draft releases require inspection; they are not overwritten. After a failed run, inspect its summary and retry the failed jobs if appropriate. Release creation requires the normal repository workflow permissions.
+A retry can reuse the verified build rather than generate different bytes. If the exact tag, public Release, checksums and enabled Pages distribution already match, the workflow makes no changes. Conflicting or incomplete tags and draft releases require inspection; they are not overwritten. After a failed run, inspect its summary and retry the failed jobs if appropriate. Release creation requires the normal repository workflow permissions. If Pages is deliberately disabled, the Release can still be published. Enable Pages before the next version publication; restoring an existing version requires the retained exact files rather than a fresh build.
 
 ## Dependencies
 

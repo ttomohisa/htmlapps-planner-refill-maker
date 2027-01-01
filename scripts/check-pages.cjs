@@ -50,7 +50,7 @@ if (require.main === module) {
     .then(ready => {
       appendFileSync(env.GITHUB_OUTPUT, `ready=${ready}\n`);
       if (!ready) appendFileSync(env.GITHUB_STEP_SUMMARY,
-        'GitHub Pages is disabled. To publish, choose **Settings → Pages → Source → GitHub Actions**, then **Re-run all jobs**.\n');
+        'GitHub Pages is disabled. Enable **Settings → Pages → Source → GitHub Actions** before the next version publication. If this version already has a Release, inspect the retained verified files before restoring Pages; never regenerate different same-version bytes.\n');
     }).catch(error => { console.error(error.message); process.exitCode = 1; });
 }
 module.exports = { pagesReady };
