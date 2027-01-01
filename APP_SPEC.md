@@ -4,12 +4,12 @@
 
 - **English name:** Planner Refill Maker
 - **Japanese name:** システム手帳リフィルメーカー
-- **Current version:** 1.4.2
+- **Current version:** 1.4.3
 - **Purpose:** Create dated, undated, and note-paper planner refills in exact physical sizes and export them as exact-size or A4 / US Letter print PDFs.
 - **Primary users:** People who use ring-system planners such as A5, Bible, Mini 6, Micro5, HB×WA5, and Davinci Pocket.
 - **Standalone builds** — `dist/index.html` and `dist/index.self-extract.html`. Releases distribute both under versioned names with `SHA256SUMS.txt`. The checked-in copy is `planner-refill-maker.html`.
 
-## 2. v1.4.2 product scope
+## 2. v1.4.3 product scope
 
 The product is a focused refill generator. Users select a planner size, choose a dated, undated, or note layout, preview it, and export a correctly sized printable PDF without manually calculating ring margins, imposition, duplex order, or crop marks.
 
@@ -38,7 +38,7 @@ Current scope:
 - The enlarged preview has native zoom controls (minus / current percentage / plus), 100% reset and Fit to view. Default is 150%, range is 10–400%, with 25-percentage-point button increments. New windows reset to 150%; preview redraws retain the current zoom.
 - Inside the enlarged preview, Ctrl+mouse wheel (and Command+wheel on macOS trackpads) and a two-finger touch pinch zoom around the pointer/finger midpoint. Single-finger scrolling remains native; a mouse can drag the magnified preview. The ordinary wheel still scrolls.
 - Zoom changes the displayed paper boxes and the containing scroll range, not the underlying PDF scale, ring margins, generated file, current selected page, or settings backup. The same behavior applies to refill, imposed sheets, and bound previews.
-- Controls have 44 px tap targets and localized Japanese/English accessible labels. The dialog retains Escape/close/focus restoration.
+- Controls have 44 px tap targets and localized Japanese/English accessible labels. Enter and Space activate the focused zoom control without closing the dialog. Escape, close, and a click on the backdrop dismiss the dialog and restore focus.
 
 ### v1.4.0 purpose-specific forms
 
@@ -262,13 +262,13 @@ This rule avoids cutting off partial weeks. Migrated version-1 month ranges expa
 ## 15. Ring-side margin model
 
 - Automatic defaults: A5 15 mm, Bible 12 mm, Mini 6 10 mm, Davinci Pocket 10 mm, Micro5 8 mm, HB×WA5 15 mm, Custom 12 mm.
-- Manual range: 4–30 mm in 0.5 mm steps.
+- Manual range: 4 mm to the smaller of 30 mm or 35% of the oriented page width. The number field accepts decimal values within the displayed range. An invalid manual draft (including one restored from older settings or made invalid by resizing) is not silently changed. The summary flags it and refill/trial PDF export and settings-file save are blocked until it is corrected or Auto is selected. The dimension-only print-size test remains available.
 - A right-hand page reserves the larger margin on its left edge.
 - A left-hand page reserves the larger margin on its right edge.
 - One-page layouts alternate page sides beginning from the selected first-page side.
 - Monthly Spread, Year Spread, and Weekly + Notes keep fixed left/right semantics regardless of the first-page setting.
 - Ring-side margin changes affect preview and PDF rasterization while preserving the physical page MediaBox.
-- Optional punch marks are alignment guides only; they do not claim exact binder-hole specifications.
+- Optional punch marks are alignment guides only; they do not claim exact binder-hole specifications. For portrait Micro5, center five marks at 19 mm pitch and 6.35 mm from the ring edge (reference: [CARL GP-6 product specifications](https://www.carl-remakefactory.jp/items/100893524)). For Micro5 landscape the short binding edge cannot accommodate the 76 mm span, so show a center tick instead of hole marks. All other sizes retain the existing approximate marks. Compare a real-size trial print against the actual binder/punch before use.
 
 ## 16. Print-sheet imposition
 

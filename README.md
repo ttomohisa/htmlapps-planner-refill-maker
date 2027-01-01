@@ -68,7 +68,7 @@ Both the standard and smaller self-extracting (`.self-extract.html`) downloads o
 3. Select the range or page count next to **Refill settings** to jump to its controls. Set a month range for Monthly / Yearly or a start and end date for Weekly / Daily. Weekly output includes each complete week touching the range. Daily can include all days, weekdays, or your selected weekdays. For Monthly / Weekly / Daily, choose Undated and a unit count when you want blank dates. Notes and Trackers each have an independent 1–100 page count. Weekly Vertical and Daily also let you set the time range.
 4. Choose Monday or Sunday as the week start for monthly grids, yearly calendars and weekly layouts. Dated monthly grids can also show adjacent-month dates in empty cells.
 5. Enable bundled Japanese holidays if needed. Adjust colors, style, text size, rules, page numbers, or week numbers under **Appearance**. For both Monday and Sunday starts, the week containing January 1 is week 1.
-6. Keep the automatic ring margin or set it to 4–30 mm. On single-page layouts choose the starting side. Facing pages have fixed left and right sides.
+6. Keep the automatic ring margin or enter a value from 4 mm up to the displayed maximum (30 mm or 35% of the page width, whichever is smaller). If changing the size or opening an older setting makes a manual margin invalid, adjust it or select Auto before creating the PDF. On single-page layouts choose the starting side. Facing pages have fixed left and right sides.
 7. Inspect the refill preview, jump directly to a month/week/day/page, or enlarge it. On phones, **Settings / Preview / PDF output** each remember their scroll position. Tap the current tab again to return to the top.
 8. Check the refill dimensions, layout, date range and page count at the top of **PDF output**. Choose **Exact refill size**, **A4**, or **US Letter**. A4 / Letter keeps the refill at full physical size and automatically selects paper orientation / placement. Use **Printer margin** to leave space at the edges if your printer cannot print borderless.
 9. Choose Single-sided, Long-edge flip, or Short-edge flip, and enable crop guides when needed. Inspect print sheets and, for duplex output, the bound-page view. A left-first spread begins with a blank front so its two pages face each other after binding; a final blank back is added when needed.
@@ -108,7 +108,7 @@ GitHub Pages needs a connection for the initial HTML request. Open the downloade
 
 - Use-case refills are **blank printable forms**, not electronic expense, habit, or reading trackers. The habit grid adapts its day and habit-column count to the chosen paper size (up to 31 days per page), and the other forms adapt writing rows; dates and values are handwritten after printing.
 - Japanese holiday data includes the [Cabinet Office](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) lists for **2026 and 2027** and **14 dates set by law for 2028**. The two 2028 equinox holidays are omitted pending publication in February 2027. When holidays are enabled, Settings, Preview and PDF output flag partial or missing years, including dates in full weeks, adjacent months and mini calendars. Undated refills do not show holidays.
-- Punch-position guides are alignment references and do not guarantee a binder manufacturer's exact hole positions.
+- Punch-position guides are alignment references, not universal hole templates. Portrait Micro5 uses five marks 19 mm apart; landscape Micro5 uses only a center tick because the binding edge is too short. Compare a real-size trial print with your binder and punch before punching holes.
 - Print-position offsets can move content and crop guides outside the printable PDF area, especially with exact-size output or tight A4/Letter imposition. Offsets do not automatically compensate for a particular printer's duplex feeding direction. Verify the actual print and adjust gradually.
 - Supported date input is January 1900 through December 2100, with a maximum selected range of 60 months.
 - Undated generation supports Monthly, Weekly, and Daily; Yearly remains dated. Each request supports 1–100 undated units.
@@ -166,17 +166,17 @@ The build creates `dist/` locally. Edit `src/index.template.html` and regenerate
 
 ## Publish a GitHub Release
 
-Merging a version bump into `main` now runs **Publish release** automatically. The workflow compares the new `app.config.json` version with the previous `main` commit, and publishes only when the stable version increases and its `vX.Y.Z` tag does not already exist. Unrelated pushes do not create releases.
+Merging a version bump into `main` automatically runs **Deploy standalone app to GitHub Pages**. The workflow builds and checks the selected commit once, then uses the same verified HTML bytes for Pages and the versioned GitHub Release. Changes to build inputs require an increased version; documentation-only commits do not rebuild the public distribution.
 
-For manual publication, open **Actions → Publish release → Run workflow**, select **main** and enter the version from `app.config.json` without `v` (for example, `1.4.2`). After a failed run, check for an existing tag or draft before retrying.
+For manual publication, open **Actions → Publish release → Run workflow**, select **main** and enter the version from `app.config.json` without `v` (for example, `1.4.3`). This uses the same distribution workflow. If an enabled Pages deployment has not succeeded or the live files do not match, publication stops rather than creating a divergent Release.
 
-The workflow builds and checks the selected commit, creates `v1.4.2`, and publishes a GitHub Release with the corresponding changelog section and three downloads:
+The workflow creates a tag at the selected main-branch commit, includes the corresponding changelog section, and publishes three files:
 
-- `planner-refill-maker-v1.4.2.html` — readable standalone app.
-- `planner-refill-maker-v1.4.2.self-extract.html` — gzip self-extracting standalone app.
+- `planner-refill-maker-v1.4.3.html` — readable standalone app.
+- `planner-refill-maker-v1.4.3.self-extract.html` — gzip self-extracting standalone app.
 - `SHA256SUMS.txt` — SHA-256 checksums of both HTML files.
 
-Manual runs reject mismatched versions or existing tags. Automatic runs skip existing tags without overwriting them. Publishing only runs on `main`. A failed upload or publication may leave a draft release for inspection; it does not overwrite an existing release. The checked files are also retained as an Actions artifact. Release publication requires repository permission to create tags/releases.
+A retry can reuse the verified build rather than generate different bytes. If the exact tag, public Release, checksums and enabled Pages distribution already match, the workflow makes no changes. Conflicting or incomplete tags and draft releases require inspection; they are not overwritten. After a failed run, inspect its summary and retry the failed jobs if appropriate. Release creation requires the normal repository workflow permissions. If Pages is deliberately disabled, the Release can still be published. Enable Pages before the next version publication; restoring an existing version requires the retained exact files rather than a fresh build.
 
 ## Dependencies
 

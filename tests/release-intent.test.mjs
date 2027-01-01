@@ -12,7 +12,7 @@ test('main push publishes only when the stable version increases', () => {
   assert.equal(decide({ previousVersion: '1.4.0' }).publish, false);
   assert.equal(decide({ currentVersion: '1.4.1', previousVersion: '1.4.0' }).publish, true);
   assert.equal(decide({ currentVersion: '2.0.0', previousVersion: '1.99.99' }).publish, true);
-  assert.equal(decide({ tagExists: true }).publish, false, 'do not overwrite an existing tag');
+  assert.throws(() => decide({ tagExists: true }), /already exists/, 'do not overwrite an existing tag');
 });
 
 test('main push fails closed on downgrade, malformed or missing version', () => {
@@ -31,12 +31,8 @@ test('manual release retains exact-match and duplicate-tag protections', () => {
   assert.throws(() => decide({ eventName: 'pull_request' }), /Unexpected/);
 });
 
-test('release workflow runs for version updates and gates publishing steps', () => {
-  const source = fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
-  assert.match(source, /on:\s*\n\s*push:\s*\n\s*branches:\s*\n\s*- main\s*\n\s*paths:\s*\n\s*- app\.config\.json/);
-  assert.match(source, /workflow_dispatch:/);
-  assert.match(source, /fetch-depth:\s*0/);
-  assert.match(source, /node scripts\/release-intent\.mjs/);
-  assert.match(source, /if: steps\.intent\.outputs\.publish == 'true'/);
-  assert.match(source, /gh release create/);
+test('unchanged version permits documentation-only checks, never changed build inputs', () => {
+  assert.equal(decide({ previousVersion: '1.4.0', inputsChanged: false }).publish, false);
+  assert.throws(() => decide({ previousVersion: '1.4.0', inputsChanged: true }), /increase/);
+  assert.equal(decide({ eventName: 'workflow_dispatch' }).publish, false);
 });

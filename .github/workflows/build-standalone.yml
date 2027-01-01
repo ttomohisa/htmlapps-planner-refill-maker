@@ -22,6 +22,7 @@ on:
       - "scripts/verify-self-extract.ps1"
       - ".github/workflows/build-standalone.yml"
       - ".github/workflows/release.yml"
+      - ".github/workflows/deploy-pages.yml"
 
 permissions:
   contents: read
@@ -30,6 +31,8 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 20
+    outputs:
+      build-attempt: ${{ github.run_attempt }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -73,12 +76,57 @@ jobs:
       - name: Upload standalone artifact
         uses: actions/upload-artifact@v7
         with:
-          name: standalone-html-${{ github.event.pull_request.head.sha || github.sha }}
+          name: standalone-html-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
             dist/index.html
             dist/index.self-extract.html
             dist/dependency-manifest.json
             dist/self-extract-manifest.json
+            dist/build-size-report.json
             dist/.nojekyll
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
+
+  verify-transfer:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout exact tested revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download verified standalone build
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: standalone-html-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.build.outputs.build-attempt }}
+          path: verified
+
+      - name: Verify exact flat Pages files and release payload
+        run: node scripts/check-publication.mjs verify-artifact verified
+
+      - name: Rehearse Pages packaging without deploying
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: planner-pages-contract-${{ github.run_attempt }}
+          path: verified
+          include-hidden-files: true
+
+      - name: Rehearse release assets without publishing
+        run: |
+          cp -a verified/. dist/
+          node scripts/prepare-release.mjs "$(node -p "require('./app.config.json').version")"
