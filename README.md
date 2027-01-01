@@ -166,17 +166,17 @@ The build creates `dist/` locally. Edit `src/index.template.html` and regenerate
 
 ## Publish a GitHub Release
 
-Merging a version bump into `main` now runs **Publish release** automatically. The workflow compares the new `app.config.json` version with the previous `main` commit, and publishes only when the stable version increases and its `vX.Y.Z` tag does not already exist. Unrelated pushes do not create releases.
+Merging a version bump into `main` automatically runs **Deploy standalone app to GitHub Pages**. The workflow builds and checks the selected commit once, then uses the same verified HTML bytes for Pages and the versioned GitHub Release. Changes to build inputs require an increased version; documentation-only commits do not rebuild the public distribution.
 
-For manual publication, open **Actions → Publish release → Run workflow**, select **main** and enter the version from `app.config.json` without `v` (for example, `1.4.2`). After a failed run, check for an existing tag or draft before retrying.
+For manual publication, open **Actions → Publish release → Run workflow**, select **main** and enter the version from `app.config.json` without `v` (for example, `1.4.3`). This uses the same distribution workflow. If an enabled Pages deployment has not succeeded or the live files do not match, publication stops rather than creating a divergent Release.
 
-The workflow builds and checks the selected commit, creates `v1.4.2`, and publishes a GitHub Release with the corresponding changelog section and three downloads:
+The workflow creates a tag at the selected main-branch commit, includes the corresponding changelog section, and publishes three files:
 
-- `planner-refill-maker-v1.4.2.html` — readable standalone app.
-- `planner-refill-maker-v1.4.2.self-extract.html` — gzip self-extracting standalone app.
+- `planner-refill-maker-v1.4.3.html` — readable standalone app.
+- `planner-refill-maker-v1.4.3.self-extract.html` — gzip self-extracting standalone app.
 - `SHA256SUMS.txt` — SHA-256 checksums of both HTML files.
 
-Manual runs reject mismatched versions or existing tags. Automatic runs skip existing tags without overwriting them. Publishing only runs on `main`. A failed upload or publication may leave a draft release for inspection; it does not overwrite an existing release. The checked files are also retained as an Actions artifact. Release publication requires repository permission to create tags/releases.
+A retry can reuse the verified build rather than generate different bytes. If the exact tag, public Release, checksums and enabled Pages distribution already match, the workflow makes no changes. Conflicting or incomplete tags and draft releases require inspection; they are not overwritten. After a failed run, inspect its summary and retry the failed jobs if appropriate. Release creation requires the normal repository workflow permissions.
 
 ## Dependencies
 

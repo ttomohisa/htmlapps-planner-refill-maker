@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file.
 - Keep the enlarged preview open when activating zoom controls with Enter or Space.
 - Show and enforce the manual ring-margin limit for the selected paper width; preserve old settings until corrected rather than silently shrinking the margin.
 - Use five physically spaced guide marks on portrait Micro5 refills and a center tick on landscape Micro5.
+- Publish GitHub Pages and Release files from the same verified standalone build; distinguish disabled Pages from API failures and use attempt-specific artifact names for retries.
 
 ## [1.4.2] - 2026-12-21
 

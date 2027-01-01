@@ -166,17 +166,17 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 
 ## GitHub Releaseの公開
 
-`main` にバージョン更新をマージすると、**Publish release** が自動実行されます。`app.config.json` のバージョンを更新前の `main` と比較し、安定版のバージョンが上がっていて、対応する `vX.Y.Z` タグがまだない場合だけ公開します。バージョンを変更しないコミットでは公開しません。
+`main` にバージョン更新をマージすると、**Deploy standalone app to GitHub Pages** が自動実行されます。選択したコミットを一度だけビルド・検査し、そのHTMLをGitHub PagesとGitHub Releaseの両方に使います。ビルド入力を変更した場合はバージョンを上げる必要があります。ドキュメントのみの変更では公開ファイルを再生成しません。
 
-手動公開は **Actions → Publish release → Run workflow** から行います。ブランチは **main**、バージョンは `app.config.json` と同じ値を `v` なしで指定します（例 `1.4.2`）。失敗後は再実行の前に、同じタグや下書きが残っていないか確認してください。
+手動公開は **Actions → Publish release → Run workflow** から行います。ブランチは **main**、バージョンは `app.config.json` と同じ値を `v` なしで指定します（例 `1.4.3`）。自動公開と同じワークフローを使います。Pagesが有効な場合、配備に失敗したり公開HTMLが検査済みファイルと一致しなかったりすると、Release公開を止めます。
 
-選択したコミットのビルド・検査後に `v1.4.2` タグを作成し、CHANGELOGの該当バージョンの説明と、次の3ファイルを添付したGitHub Releaseを公開します。
+選択したmainのコミットにタグを作成し、CHANGELOGの該当バージョンの説明と次の3ファイルをGitHub Releaseに掲載します。
 
-- `planner-refill-maker-v1.4.2.html`：通常の単一HTML版。
-- `planner-refill-maker-v1.4.2.self-extract.html`：gzip圧縮した自己展開HTML版。
+- `planner-refill-maker-v1.4.3.html`：通常の単一HTML版。
+- `planner-refill-maker-v1.4.3.self-extract.html`：gzip圧縮した自己展開HTML版。
 - `SHA256SUMS.txt`：上記2ファイルのSHA-256チェックサム。
 
-手動実行時のバージョン不一致や既存タグはエラーにし、自動実行では既存タグを上書きせずスキップします。公開対象はmainのみです。添付や公開に失敗した場合は、確認用の下書きReleaseが残ることがあります。既存Releaseは上書きしません。検査済みのファイルはActionsの成果物にも保存します。タグ・Releaseの作成権限があるアカウントで実行してください。
+失敗したジョブだけを再実行すると検査済みのビルドを再利用できます。タグ、公開済みRelease、チェックサム、有効なPagesの内容が一致していれば変更は行いません。タグの衝突や添付不足、下書きReleaseがある場合は上書きせず停止します。エラー時は実行結果を確認して、適切な場合に失敗したジョブを再実行してください。タグ・Releaseの作成には通常のワークフロー権限が必要です。
 
 ## 使用ライブラリ
 

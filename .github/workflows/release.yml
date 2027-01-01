@@ -1,11 +1,6 @@
 name: Publish release
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - app.config.json
   workflow_dispatch:
     inputs:
       version:
@@ -16,88 +11,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: publish-release
-  cancel-in-progress: false
-
 jobs:
-  release:
-    runs-on: windows-latest
-    timeout-minutes: 20
+  publish:
+    # Keep the manual entry point; automatic version releases use the same
+    # distribution workflow directly, so there is never a second build.
     permissions:
+      actions: read
       contents: write
-    steps:
-      - name: Require main branch
-        shell: pwsh
-        run: |
-          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Run this workflow from main after merging the release PR.' }
-
-      - name: Checkout selected commit
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Decide whether this commit needs a release
-        id: intent
-        shell: pwsh
-        env:
-          RELEASE_EVENT: ${{ github.event_name }}
-          RELEASE_BEFORE: ${{ github.event.before }}
-          RELEASE_INPUT: ${{ inputs.version }}
-        run: |
-          node scripts/release-intent.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'Release decision failed.' }
-
-      - name: Validate PowerShell syntax and encoding
-        if: steps.intent.outputs.publish == 'true'
-        shell: powershell
-        run: .\scripts\check-powershell-syntax.ps1
-
-      - name: Build and run repository checks
-        if: steps.intent.outputs.publish == 'true'
-        shell: pwsh
-        run: ./scripts/check-repository.ps1
-
-      - name: Prepare versioned assets and checksums
-        if: steps.intent.outputs.publish == 'true'
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ steps.intent.outputs.version }}
-        run: |
-          node scripts/prepare-release.mjs "$env:RELEASE_VERSION"
-          if ($LASTEXITCODE -ne 0) { throw 'Release preparation failed.' }
-
-      - name: Retain checked release files
-        if: steps.intent.outputs.publish == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-${{ github.sha }}
-          path: dist/release/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Create tag and publish GitHub Release
-        if: steps.intent.outputs.publish == 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ steps.intent.outputs.version }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $tag = "v$env:RELEASE_VERSION"
-          # Reject existing tags, including annotated tags; never move a released tag.
-          $refs = @(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
-          if ($LASTEXITCODE -ne 0) { throw 'Could not check existing tags.' }
-          if ($refs.Count -gt 0) { throw "Tag $tag already exists. Inspect the existing release instead of overwriting it." }
-          $stem = "planner-refill-maker-$tag"
-          gh release create $tag --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --draft --title "Planner Refill Maker $tag" --notes-file dist/release/release-notes.md "dist/release/$stem.html" "dist/release/$stem.self-extract.html" dist/release/SHA256SUMS.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed. Any partial draft is left for inspection.' }
-          gh release edit $tag --repo "$env:GITHUB_REPOSITORY" --draft=false --latest
-          if ($LASTEXITCODE -ne 0) { throw 'Publishing failed. The draft is left for inspection.' }
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      release_version: ${{ inputs.version }}

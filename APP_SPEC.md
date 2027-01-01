@@ -4,12 +4,12 @@
 
 - **English name:** Planner Refill Maker
 - **Japanese name:** システム手帳リフィルメーカー
-- **Current version:** 1.4.2
+- **Current version:** 1.4.3
 - **Purpose:** Create dated, undated, and note-paper planner refills in exact physical sizes and export them as exact-size or A4 / US Letter print PDFs.
 - **Primary users:** People who use ring-system planners such as A5, Bible, Mini 6, Micro5, HB×WA5, and Davinci Pocket.
 - **Standalone builds** — `dist/index.html` and `dist/index.self-extract.html`. Releases distribute both under versioned names with `SHA256SUMS.txt`. The checked-in copy is `planner-refill-maker.html`.
 
-## 2. v1.4.2 product scope
+## 2. v1.4.3 product scope
 
 The product is a focused refill generator. Users select a planner size, choose a dated, undated, or note layout, preview it, and export a correctly sized printable PDF without manually calculating ring margins, imposition, duplex order, or crop marks.
 
